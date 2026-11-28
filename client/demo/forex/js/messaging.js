@@ -43,7 +43,7 @@ const Messaging = {
   },
   segmentLabel(text) {
     const g = this.segments(text);
-    return `${g.chars} characters · ${g.parts} SMS${g.gsm ? '' : ' · contains special characters, sent as Unicode (70 per SMS)'}`;
+    return `${g.chars} characters, ${g.parts} SMS${g.gsm ? '' : ', contains special characters, sent as Unicode (70 per SMS)'}`;
   },
 
   /* Branded email preview in a sandboxed frame: no scripts run inside it; same-origin only so the logo can load. */
@@ -81,7 +81,7 @@ const Messaging = {
     const u = Store.user();
     if (m.userIds?.includes(u.id) && !m.readBy.includes(u.id)) { m.readBy.push(u.id); Store.save(); App.renderChrome(); }
     const isEmail = /Email/.test(m.channel), isSms = m.channel === 'SMS';
-    const head = `<dl class="kv" style="margin-bottom:12px">${m.from ? `<dt>From</dt><dd>${U.esc(m.from)} ${UI.tag('No-reply', 'grey')}</dd>` : ''}<dt>To</dt><dd>${U.esc(m.toLabel)} &lt;${U.esc(m.to)}&gt;</dd><dt>Channel</dt><dd>${U.esc(m.channel)} · ${U.esc(m.audience)}</dd><dt>Sent</dt><dd>${U.fmtDateTime(m.at)}</dd><dt>Template</dt><dd>${U.esc(m.template)}</dd>${m.ref ? `<dt>Application</dt><dd><a href="#/app/${m.appId}" data-close>${U.esc(m.ref)}</a></dd>` : ''}</dl>`;
+    const head = `<dl class="kv" style="margin-bottom:12px">${m.from ? `<dt>From</dt><dd>${U.esc(m.from)} ${UI.tag('No-reply', 'grey')}</dd>` : ''}<dt>To</dt><dd>${U.esc(m.toLabel)} &lt;${U.esc(m.to)}&gt;</dd><dt>Channel</dt><dd>${U.esc(m.channel)}, ${U.esc(m.audience)}</dd><dt>Sent</dt><dd>${U.fmtDateTime(m.at)}</dd><dt>Template</dt><dd>${U.esc(m.template)}</dd>${m.ref ? `<dt>Application</dt><dd><a href="#/app/${m.appId}" data-close>${U.esc(m.ref)}</a></dd>` : ''}</dl>`;
     let body;
     if (isSms) body = Messaging.smsBubble(m.body, m.to);
     else if (isEmail) {

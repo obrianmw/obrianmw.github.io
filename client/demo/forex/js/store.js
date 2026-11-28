@@ -237,7 +237,7 @@ const Seed = {
       createdAt: at(5, 10), createdBy: 'u_grace', branchId: 'br_bt', status: 'ALLOCATED',
       customer: { name: 'Peter Kaunda', account: '0031009910', accountType: 'LCY', address: 'Namiwawa, Blantyre', email: 'pkaunda@mail.test', phone: '+265 991 000 448' },
       type: 'STUDENT_FEES', balance: 9800000, balanceCurrency: 'MWK', amount: 8200, currency: 'GBP',
-      beneficiary: { name: 'University of Leeds', address: 'Woodhouse, Leeds LS2 9JT', country: 'United Kingdom', product: 'Tuition fees 2026/27 – Grace Kaunda' },
+      beneficiary: { name: 'University of Leeds', address: 'Woodhouse, Leeds LS2 9JT', country: 'United Kingdom', product: 'Tuition fees 2026/27: Grace Kaunda' },
       details: { studentName: 'Grace Kaunda', visaExpiry: day(420), studyStart: day(-30), studyEnd: day(700) },
     });
     ['ADMISSION', 'FEES', 'STUDENT_PASSPORT', 'VISA'].forEach(c => a3.documents.push(doc(c, `${DOC_TYPES[c].split(' (')[0].replace(/\W+/g, '_')}.pdf`, a3.createdAt, 'u_grace')));
@@ -262,21 +262,21 @@ const Seed = {
     a4.documents.push(doc('INVOICE', 'Proforma_PI-2026-0441.pdf', a4.createdAt, 'u_grace'));
     a4.submittedAt = at(82, 10); a4.authorisedAt = at(81, 9); a4.authorisedBy = 'u_james';
     a4.ec = { recommendation: 'Recommended', note: 'Advance for capital goods; reconcile within 90 days.', by: 'u_mphatso', at: at(81, 11) };
-    a4.allocations.push({ id: U.uid('al'), amount: 48000, rate: 1751, crossRate: null, valueDate: day(-79), note: 'Funded from FCY account – rate for MWK reporting only', at: at(79, 9), by: 'u_thandi', deadline: at(79, 16), status: 'FUNDED', fundedAt: at(79, 10), paid: 48000 });
+    a4.allocations.push({ id: U.uid('al'), amount: 48000, rate: 1751, crossRate: null, valueDate: day(-79), note: 'Funded from FCY account, rate for MWK reporting only', at: at(79, 9), by: 'u_thandi', deadline: at(79, 16), status: 'FUNDED', fundedAt: at(79, 10), paid: 48000 });
     a4.payments.push({ id: U.uid('pay'), amount: 48000, rate: 1751, mwk: 48000 * 1751, reference: 'MT103-41877', correspondentId: 'cb_1', valueDate: day(-78), at: at(78, 11), by: 'u_mphatso', outcome: 'FULL', comment: '' });
     a4.closedAt = at(78, 11);
     a4.recon = { status: 'PENDING', dueDate: day(12) };
     log(a4, a4.submittedAt, 'u_grace', 'SUBMITTED', 'Submitted for authorisation');
     log(a4, a4.authorisedAt, 'u_james', 'AUTHORISED', 'Authorised');
     log(a4, at(79, 9), 'u_thandi', 'ALLOCATED', 'USD 48,000.00 at 1,751.0000');
-    log(a4, at(78, 11), 'u_mphatso', 'PAYMENT_RECORDED', 'USD 48,000.00 – fully paid, closed');
+    log(a4, at(78, 11), 'u_mphatso', 'PAYMENT_RECORDED', 'USD 48,000.00, fully paid, closed');
 
     // 5. Partly paid freight
     const a5 = mk({
       createdAt: at(12, 9), createdBy: 'u_grace', branchId: 'br_bt', status: 'PARTLY_PAID',
       customer: { name: 'Lakeshore Logistics Ltd', account: '0031005512', accountType: 'LCY', address: 'Chichiri, Blantyre', email: '', phone: '+265 884 551 200' },
       type: 'FREIGHT', balance: 30500000, balanceCurrency: 'MWK', amount: 12000, currency: 'USD',
-      beneficiary: { name: 'Indian Ocean Shipping Agencies', address: 'Port of Beira', country: 'Mozambique', product: 'Sea freight – containers MSKU771, MSKU772' },
+      beneficiary: { name: 'Indian Ocean Shipping Agencies', address: 'Port of Beira', country: 'Mozambique', product: 'Sea freight, containers MSKU771, MSKU772' },
       details: { invoiceNumber: 'FRT-55120' },
     });
     a5.documents.push(doc('INVOICE', 'Freight_Invoice_FRT-55120.pdf', a5.createdAt, 'u_grace'));
@@ -288,7 +288,7 @@ const Seed = {
     log(a5, a5.submittedAt, 'u_grace', 'SUBMITTED', 'Submitted for authorisation');
     log(a5, a5.authorisedAt, 'u_james', 'AUTHORISED', 'Authorised');
     log(a5, at(9, 9, 30), 'u_thandi', 'ALLOCATED', 'USD 7,000.00 at 1,758.20');
-    log(a5, at(8, 10), 'u_mphatso', 'PAYMENT_RECORDED', 'USD 7,000.00 – partly paid, balance USD 5,000.00');
+    log(a5, at(8, 10), 'u_mphatso', 'PAYMENT_RECORDED', 'USD 7,000.00, partly paid, balance USD 5,000.00');
 
     // 6. Returned to inputter – gift
     const a6 = mk({
@@ -308,7 +308,7 @@ const Seed = {
       createdAt: at(0, 8, 30), createdBy: 'u_grace', branchId: 'br_bt', status: 'DRAFT',
       customer: { name: 'Alinafe Tembo', account: '0031004401', accountType: 'LCY', address: 'Mandala, Blantyre', email: '', phone: '+265 999 801 007' },
       type: 'MAINTENANCE', balance: 2500000, balanceCurrency: 'MWK', amount: 900, currency: 'USD',
-      beneficiary: { name: '', address: '', country: 'India', product: 'Student maintenance – rent' },
+      beneficiary: { name: '', address: '', country: 'India', product: 'Student maintenance, rent' },
       details: { maintenanceFor: 'STUDENT', studentName: 'Kumbukani Tembo' },
     });
 
@@ -329,7 +329,7 @@ const Seed = {
     log(a8, a8.submittedAt, 'u_grace', 'SUBMITTED', 'Submitted for authorisation');
     log(a8, a8.authorisedAt, 'u_james', 'AUTHORISED', 'Authorised');
     log(a8, at(110, 9), 'u_thandi', 'ALLOCATED', 'USD 1,500.00 at 1,748.5000');
-    log(a8, at(110, 14), 'u_grace', 'PAYMENT_RECORDED', 'USD 1,500.00 – fully paid at branch, closed');
+    log(a8, at(110, 14), 'u_grace', 'PAYMENT_RECORDED', 'USD 1,500.00, fully paid at branch, closed');
 
     // 9. Overdue unreconciled advance payment for Shire Hardware – the client of no. 1, now pending authorisation.
     const a9 = mk({
@@ -349,7 +349,7 @@ const Seed = {
     log(a9, a9.submittedAt, 'u_grace', 'SUBMITTED', 'Submitted for authorisation');
     log(a9, a9.authorisedAt, 'u_james', 'AUTHORISED', 'Authorised');
     log(a9, at(101, 9), 'u_thandi', 'ALLOCATED', 'USD 22,000.00 at 1,749.8000');
-    log(a9, at(100, 11), 'u_mphatso', 'PAYMENT_RECORDED', 'USD 22,000.00 – fully paid, closed');
+    log(a9, at(100, 11), 'u_mphatso', 'PAYMENT_RECORDED', 'USD 22,000.00, fully paid, closed');
 
     // 10–15. Advance payments at each stage of the reconciliation workflow (js/recon.js).
     const adv = (o) => {
@@ -369,7 +369,7 @@ const Seed = {
       log(a, a.submittedAt, o.inputter, 'SUBMITTED', 'Submitted for authorisation');
       log(a, a.authorisedAt, o.authoriser, 'AUTHORISED', 'Authorised');
       log(a, at(d + 1, 9), 'u_thandi', 'ALLOCATED', `USD ${U.num(o.amount)} at ${U.num(o.rate, 4)}`);
-      log(a, at(d, 11), 'u_mphatso', 'PAYMENT_RECORDED', `USD ${U.num(o.amount)} – fully paid, closed`);
+      log(a, at(d, 11), 'u_mphatso', 'PAYMENT_RECORDED', `USD ${U.num(o.amount)}, fully paid, closed`);
       return a;
     };
     // One step of the reconciliation: history entry, audit entry and the status it leaves.
@@ -388,7 +388,7 @@ const Seed = {
       rstep(a, at(daysAgo, 10), userId, 'SUBMITTED', 'Submitted for review', comment, ['RECON_SUBMITTED', `Reconciliation documents submitted (${a.recon.documents.length} document(s)) to the authorisers of ${(branches.find(b => b.id === branchId) || { name: branchId }).name}`],
         { branchId, submittedAt: at(daysAgo, 10), submittedBy: userId });
     };
-    const authorise = (a, daysAgo, userId) => rstep(a, at(daysAgo, 14), userId, 'REVIEW', 'Authorised – sent to Exchange Control', '', ['RECON_AUTHORISED', 'Reconciliation documents authorised and sent to Exchange Control'], { reviewedAt: at(daysAgo, 14), reviewedBy: userId });
+    const authorise = (a, daysAgo, userId) => rstep(a, at(daysAgo, 14), userId, 'REVIEW', 'Authorised, sent to Exchange Control', '', ['RECON_AUTHORISED', 'Reconciliation documents authorised and sent to Exchange Control'], { reviewedAt: at(daysAgo, 14), reviewedBy: userId });
     const reconcile = (a, daysAgo, comment) => {
       rstep(a, at(daysAgo, 11), 'u_mphatso', 'RECONCILED', 'Reconciled and closed', comment, ['RECONCILED', 'Advance payment reconciled and closed by Exchange Control'], { reconciledAt: at(daysAgo, 11), by: 'u_mphatso' });
       a.recon.documents.forEach(x => a.documents.push(x));
@@ -413,7 +413,7 @@ const Seed = {
       customer: { name: 'Viphya Timber Products', account: '0041003391', accountType: 'LCY', address: 'Chibavi, Mzuzu', email: 'viphyatimber@mail.test', phone: '+265 995 339 100', idType: 'BUSINESS_REG', idNumber: 'BRN-MZ-31877' },
       beneficiary: { name: 'Durban Saw Equipment (Pty) Ltd', address: 'Pinetown, Durban', country: 'South Africa', product: 'Sawmill blades (advance 40%)' } });
     submit(a12, 6, 'u_grace', 'br_bt');
-    rstep(a12, at(5, 15), 'u_james', 'RETURNED', 'Rejected by authoriser – returned to inputter', 'The bill of entry is a photocopy. Please obtain a copy certified by MRA.', ['RECON_RETURNED', 'Reconciliation returned to inputter: The bill of entry is a photocopy. Please obtain a copy certified by MRA.']);
+    rstep(a12, at(5, 15), 'u_james', 'RETURNED', 'Rejected by authoriser, returned to inputter', 'The bill of entry is a photocopy. Please obtain a copy certified by MRA.', ['RECON_RETURNED', 'Reconciliation returned to inputter: The bill of entry is a photocopy. Please obtain a copy certified by MRA.']);
 
     // 13. Declined by Exchange Control and the client alerted – Lilongwe client whose documents were brought to Blantyre (overdue).
     const a13 = adv({ paidDays: 97, branchId: 'br_bt', inputter: 'u_grace', authoriser: 'u_james', amount: 27000, rate: 1750.2, balance: 52000000, swift: 'MT103-40488', invoice: 'PI-LL-2871', invoiceAmount: 27000,
@@ -439,7 +439,7 @@ const Seed = {
       beneficiary: { name: 'Pinhalense Machinery Ltda', address: 'Espírito Santo do Pinhal', country: 'Brazil', product: 'Coffee pulping machine (advance 40%)' } });
     submit(a15, 82, 'u_grace', 'br_bt', 'Client delivered the documents at the branch.');
     authorise(a15, 81, 'u_james');
-    reconcile(a15, 78, 'Documents verified – goods cleared at Mwanza border.');
+    reconcile(a15, 78, 'Documents verified, goods cleared at Mwanza border.');
 
     // Customer identification for the sample clients.
     const ids = {

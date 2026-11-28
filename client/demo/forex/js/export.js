@@ -60,7 +60,7 @@ const Export = {
     const base = String(model.filename || model.title || 'report').replace(/[^\w\-]+/g, '_').replace(/_+/g, '_');
     const blob = this[fmt](model);
     this.save(blob, `${base}.${fmt}`);
-    Store.audit('REPORT_EXPORTED', null, `${model.title} – ${fmt.toUpperCase()} (${U.sum(model.sections, s => s.rows.length)} rows)`);
+    Store.audit('REPORT_EXPORTED', null, `${model.title}: ${fmt.toUpperCase()} (${U.sum(model.sections, s => s.rows.length)} rows)`);
     Store.save();
     UI.toast(`${base}.${fmt} downloaded.`, 'ok');
   },
@@ -76,7 +76,7 @@ const Export = {
 
   meta() {
     const u = Store.user();
-    return `Generated ${U.fmtDateTime(Store.now())}${u ? ` by ${u.name}` : ''} · ${Store.state.bank.name} – ${Brand.current.productName}`;
+    return `Generated ${U.fmtDateTime(Store.now())}${u ? ` by ${u.name}` : ''}, ${Store.state.bank.name}: ${Brand.current.productName}`;
   },
 
   /* Display text for a cell (used by Word, PDF, HTML). */
@@ -427,7 +427,7 @@ const PdfWriter = {
     pages.forEach((p, i) => {
       ops = p;
       line(M, H - M - 8, W - M, H - M - 8, '0.85 0.87 0.9');
-      T(M, H - M + 2, this.clean(`${m.title} · ${Store.state.bank.name}`), false, 7, '0.49 0.53 0.61');
+      T(M, H - M + 2, this.clean(`${m.title}, ${Store.state.bank.name}`), false, 7, '0.49 0.53 0.61');
       const pg = `Page ${i + 1} of ${pages.length}`;
       T(W - M - this.width(pg, false, 7), H - M + 2, pg, false, 7, '0.49 0.53 0.61');
     });

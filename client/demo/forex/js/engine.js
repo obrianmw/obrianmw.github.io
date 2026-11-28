@@ -143,7 +143,7 @@ const Engine = {
   },
   // The signed-in user's branch is the working branch; other users show all the branches they are assigned to.
   branchesOf(user) { return user && user.id === Store.user()?.id ? [this.workingBranch(user)].filter(Boolean) : this.assignedBranches(user); },
-  branchesLabel(user) { const b = this.branchesOf(user); return b.length > 1 ? `My branches – ${b.map(x => UI.branchName(x)).join(', ')}` : `My branch – ${UI.branchName(user?.branchId)}`; },
+  branchesLabel(user) { const b = this.branchesOf(user); return b.length > 1 ? `My branches: ${b.map(x => UI.branchName(x)).join(', ')}` : `My branch: ${UI.branchName(user?.branchId)}`; },
   inBranch(user, branchId) { return !!branchId && this.branchesOf(user).includes(branchId); },
 
   /* An application joins the client's permanent history once submitted (or rejected at input). */
@@ -178,7 +178,7 @@ const Engine = {
   },
 
   /* Every account number, ID number and customer number known to belong to this client: those on the application and
-     every account the CBS lists under its customer number, plus – from every earlier application at any branch – the
+     every account the CBS lists under its customer number, plus, from every earlier application at any branch, the
      ID and customer numbers used on those accounts and the accounts those were used on, followed until nothing new
      turns up. So an identity or customer number that appears on another account links that account. */
   clientKeys(app) {
@@ -216,9 +216,9 @@ const Engine = {
     const a0 = this.normAccount(app.customer?.account), i0 = this.normId(app.customer?.idNumber), n0 = this.customerNo(app.customer);
     const ac = this.normAccount(item.customer?.account), id = this.normId(item.customer?.idNumber);
     if (a0 && ac === a0) return 'same account number';
-    if (n0 && (this.customerNo(item.customer) === n0 || this.customerAccounts(app.customer).includes(ac))) return `same customer number ${n0} – account ${item.customer.account}${item.customer.name ? ` (${item.customer.name})` : ''}`;
+    if (n0 && (this.customerNo(item.customer) === n0 || this.customerAccounts(app.customer).includes(ac))) return `same customer number ${n0}, account ${item.customer.account}${item.customer.name ? ` (${item.customer.name})` : ''}`;
     if (i0 && id === i0) return `same ID number, on account ${item.customer.account}`;
-    return `linked through earlier applications – account ${item.customer.account}, ID ${item.customer.idNumber || '—'}`;
+    return `linked through earlier applications, account ${item.customer.account}, ID ${item.customer.idNumber || '—'}`;
   },
 
   unreconciledMessage(items) {
@@ -239,7 +239,7 @@ const Engine = {
     this.touch(app);
     this.addComment(app, 'Rejected at input', reason);
     if (msg !== reason.trim()) this.addComment(app, 'Message to client', msg);
-    Store.audit('REJECTED_AT_INPUT', app, `Rejected at input – ${this.unreconciledFor(app).map(a => a.ref).join(', ') || 'unreconciled items'}`);
+    Store.audit('REJECTED_AT_INPUT', app, `Rejected at input: ${this.unreconciledFor(app).map(a => a.ref).join(', ') || 'unreconciled items'}`);
     this.notify('REJECTED_CLIENT', app, ['client'], { comment: msg });
     Store.save();
   },
@@ -254,7 +254,7 @@ const Engine = {
     const d = app.details || {};
     const out = [];
     if (Rules.isTravel(app) && app.status === 'AWAITING_ALLOCATION' && d.travelDate) {
-      out.push({ kind: 'travel', item: 'Travel date – forex not yet allocated', date: d.travelDate, action: 'Advise the client not to rely on the allocation unless the bank confirms it. The application closes automatically the day after the travel date if not allocated.' });
+      out.push({ kind: 'travel', item: 'Travel date, forex not yet allocated', date: d.travelDate, action: 'Advise the client not to rely on the allocation unless the bank confirms it. The application closes automatically the day after the travel date if not allocated.' });
     }
     if (Rules.isStudentCase(app) && this.isOpen(app) && d.visaExpiry) {
       out.push({ kind: 'visa', item: 'Student visa / permit expiry', date: d.visaExpiry, action: 'Obtain a renewed visa or permit from the client before the transaction proceeds.' });
@@ -443,7 +443,7 @@ const Engine = {
     app.authorisedBy = Store.user().id;
     this.touch(app);
     this.addComment(app, 'Authorised', comment);
-    Store.audit('AUTHORISED', app, 'Authorised – sent to Treasury & Exchange Control');
+    Store.audit('AUTHORISED', app, 'Authorised, sent to Treasury & Exchange Control');
     this.notify('AUTHORISED_CLIENT', app, ['client']);
     this.notify('AUTHORISED_INTERNAL', app, [{ role: 'TREASURY' }, { role: 'EC' }]);
     Store.save();
@@ -464,7 +464,7 @@ const Engine = {
       app.rejectedAt = this.nowISO();
       this.addComment(app, 'Rejected', comment);
       if (msg !== comment.trim()) this.addComment(app, 'Message to client', msg);
-      Store.audit('REJECTED', app, 'Rejected – client advised');
+      Store.audit('REJECTED', app, 'Rejected, client advised');
       this.notify('REJECTED_CLIENT', app, ['client'], { comment: msg });
       this.notify('REJECTED_INTERNAL', app, ['inputter'], { comment: msg });
     }
@@ -515,7 +515,7 @@ const Engine = {
   advisedNote(adv) {
     if (!adv || !adv.advisedBy) return '';
     const me = Store.user();
-    return ` – entered by ${me.name} (${ROLES[me.role]}) on the advice of Treasury officer ${adv.advisedByName}`;
+    return `, entered by ${me.name} (${ROLES[me.role]}) on the advice of Treasury officer ${adv.advisedByName}`;
   },
 
   allocate(app, data) {
@@ -575,7 +575,7 @@ const Engine = {
     app.status = this.deriveStatus(app);
     this.touch(app);
     this.addComment(app, 'Allocation changed', data.note || changes.map(x => `${x.field}: ${x.from} → ${x.to}`).join('; '));
-    Store.audit('ALLOCATION_EDITED', app, `Allocation changed before funding – now ${c.ccy} ${U.num(c.allocAmount)}, MWK ${U.num(a.amount * a.rate)} to fund${this.advisedNote(adv)}`, changes);
+    Store.audit('ALLOCATION_EDITED', app, `Allocation changed before funding, now ${c.ccy} ${U.num(c.allocAmount)}, MWK ${U.num(a.amount * a.rate)} to fund${this.advisedNote(adv)}`, changes);
     this.notify('ALLOCATED_CLIENT', app, ['client'], this.allocVars(app, a));
     Store.save();
     return a;
@@ -600,7 +600,7 @@ const Engine = {
     this.touch(app);
     this.addComment(app, 'Funding confirmed', comment);
     const u = Store.user();
-    Store.audit('FUNDING_CONFIRMED', app, `Client account funded before cut-off – confirmed by ${ROLES[u.role]}`);
+    Store.audit('FUNDING_CONFIRMED', app, `Client account funded before cut-off, confirmed by ${ROLES[u.role]}`);
     const recipients = [{ role: 'EC' }];
     if (app.assignment?.kind === 'USER' && Store.userById(app.assignment.userId)?.role !== 'EC') recipients.push({ userId: app.assignment.userId });
     if (app.assignment?.kind === 'BRANCH') recipients.push({ branchId: app.assignment.branchId });
@@ -724,8 +724,8 @@ const Engine = {
     } else {
       processingStatus = `Partly paid. Balance of ${app.currency} ${U.num(after.balance)} is still required.`;
     }
-    this.addComment(app, app.status === 'CLOSED' ? 'Paid – closed' : 'Partly paid', comment);
-    Store.audit('PAYMENT_RECORDED', app, `${payCurrency} ${U.num(payAmount)}${payCurrency !== app.currency ? ` (≈ ${app.currency} ${U.num(amount)})` : ''} ref ${pay.reference} – ${app.status === 'CLOSED' ? 'fully paid, closed' : `partly paid, balance ${app.currency} ${U.num(after.balance)}`}`);
+    this.addComment(app, app.status === 'CLOSED' ? 'Paid, closed' : 'Partly paid', comment);
+    Store.audit('PAYMENT_RECORDED', app, `${payCurrency} ${U.num(payAmount)}${payCurrency !== app.currency ? ` (≈ ${app.currency} ${U.num(amount)})` : ''} ref ${pay.reference}: ${app.status === 'CLOSED' ? 'fully paid, closed' : `partly paid, balance ${app.currency} ${U.num(after.balance)}`}`);
 
     const vars = { paidAmount: U.num(amount), balance: U.num(after.balance), processingStatus };
     this.notify('PROCESSED_CLIENT', app, ['client'], vars);
@@ -808,9 +808,9 @@ const Engine = {
         const c = app.customer || {};
         const emails = this.clientEmails(c), phones = this.clientPhones(c);
         const who = `${c.name || 'Customer'}${c.account ? ` (account ending ${String(c.account).replace(/\D/g, '').slice(-4)})` : ''}`;
-        const subj = !c.name || subject.includes(c.name) ? subject : `${c.name} – ${subject}`;
+        const subj = !c.name || subject.includes(c.name) ? subject : `${c.name}: ${subject}`;
         const head = `Customer: ${who}\n\n`;
-        const many = (n, what) => (n > 1 ? ` – ${n} ${what}` : '');
+        const many = (n, what) => (n > 1 ? `: ${n} ${what}` : '');
         if (emails.length) {
           const footer = this.render(S.bank.noReplyFooter, vars).trim();
           push({ audience: 'Client', channel: 'Email', to: emails.join('; '), toLabel: `${c.name}${many(emails.length, 'addresses')}`, from: `${S.bank.senderName} <${S.bank.noReplyEmail}>`, subject: subj, body: head + (footer ? `${body}\n\n${footer}` : body) });
@@ -824,7 +824,7 @@ const Engine = {
         if (b) push({ audience: 'Staff', channel: 'Email', to: b.email, toLabel: b.name });
       } else if (r.role) {
         const users = S.users.filter(u => u.role === r.role && u.active !== false && (!r.branchId || this.inBranch(u, r.branchId)));
-        if (users.length) push({ audience: 'Staff', channel: 'Email + in-app', to: users.map(u => u.email).join('; '), toLabel: r.branchId ? `${ROLES[r.role]}s – ${UI.branchName(r.branchId)}` : ROLES[r.role], userIds: users.map(u => u.id) });
+        if (users.length) push({ audience: 'Staff', channel: 'Email + in-app', to: users.map(u => u.email).join('; '), toLabel: r.branchId ? `${ROLES[r.role]}s: ${UI.branchName(r.branchId)}` : ROLES[r.role], userIds: users.map(u => u.id) });
       } else if (r.userId) {
         const u = Store.userById(r.userId);
         if (u) push({ audience: 'Staff', channel: 'Email + in-app', to: u.email, toLabel: u.name, userIds: [u.id] });
@@ -869,7 +869,7 @@ const Engine = {
       (app.allocations || []).filter(a => a.status === 'AWAITING_FUNDING' && new Date(a.deadline) <= now).forEach(a => {
         const saved = S.clock;
         S.clock = a.deadline;          // stamp the forfeiture at the deadline itself
-        this.forfeit(app, `Account not funded by ${U.fmtDateTime(a.deadline)} – allocation forfeited automatically.`, SYSTEM_ACTOR);
+        this.forfeit(app, `Account not funded by ${U.fmtDateTime(a.deadline)}, allocation forfeited automatically.`, SYSTEM_ACTOR);
         S.clock = saved;
       });
     });
@@ -922,8 +922,8 @@ const Engine = {
               app.status = 'EXPIRED';
               app.closedAt = S.clock;
               app.updatedAt = S.clock;
-              this.addComment(app, 'Closed – not allocated', 'Travel date passed without allocation. Apology sent to client.', SYSTEM_ACTOR);
-              Store.audit('EXPIRED', app, 'Travel date passed without allocation – apology sent, record closed', null, SYSTEM_ACTOR);
+              this.addComment(app, 'Closed, not allocated', 'Travel date passed without allocation. Apology sent to client.', SYSTEM_ACTOR);
+              Store.audit('EXPIRED', app, 'Travel date passed without allocation, apology sent, record closed', null, SYSTEM_ACTOR);
               S.clock = saved;
             });
           } else if (toTravel >= 1 && toTravel <= st.travelDailyLastDays) {

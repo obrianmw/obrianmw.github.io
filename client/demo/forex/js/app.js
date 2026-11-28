@@ -120,22 +120,24 @@ const App = {
     const box = document.getElementById('user-box');
     // Under the name: the branch the user is working in. Several branches: switch, and a quick way back to the home branch.
     const wb = Engine.workingBranch(u), mine = Engine.assignedBranches(u);
-    box.innerHTML = `<div class="who"><b>${U.esc(u.name)}</b><small>${U.esc(ROLES[u.role])} · <span class="wb-name" title="Branch you are working in">${U.esc(UI.branchName(wb))}</span>${mine.length > 1 && wb === u.branchId ? ' (Home)' : ''}</small></div>
+    box.innerHTML = `<div class="who"><b>${U.esc(u.name)}</b><small>${U.esc(ROLES[u.role])}, <span class="wb-name" title="Branch you are working in">${U.esc(UI.branchName(wb))}</span>${mine.length > 1 && wb === u.branchId ? ' (Home)' : ''}</small></div>
       ${mine.length > 1 ? `<select id="ub-branch" class="ub-branch" aria-label="Switch branch" title="Switch branch">${mine.map(b => `<option value="${b}" ${b === wb ? 'selected' : ''}>${U.esc(UI.branchName(b))}${b === u.branchId ? ' (Home)' : ''}</option>`).join('')}</select>
         ${wb !== u.branchId ? `<button class="btn-sm" id="ub-home" title="Back to ${U.esc(UI.branchName(u.branchId))}">⌂ Home Branch</button>` : ''}` : ''}
+      ${typeof Live !== 'undefined' ? '<button class="btn-sm" id="ub-mfa" title="Two-step sign-in with an authenticator app">Two-step sign-in</button>' : ''}
       <button class="btn-sm" id="ub-pw" title="Change password">Change password</button>
       <button class="btn-sm" id="ub-out">Sign out</button>`;
     const switchTo = id => { Engine.setWorkingBranch(id); UI.toast(`Working in ${UI.branchName(id)}.`, 'ok'); App.render(); };
     box.querySelector('#ub-branch')?.addEventListener('change', ev => switchTo(ev.target.value));
     box.querySelector('#ub-home')?.addEventListener('click', () => switchTo(u.branchId));
     box.querySelector('#ub-pw').addEventListener('click', () => AuthViews.changeModal());
+    box.querySelector('#ub-mfa')?.addEventListener('click', () => Auth.manageMfa());
     box.querySelector('#ub-out').addEventListener('click', () => Auth.signOut());
 
     // Branding (unless Admin → Branding is previewing unsaved changes), the light/dark switch and the page footer.
     if (hash !== '#/admin/branding') Brand.apply(S.branding || null);
     box.insertAdjacentHTML('afterbegin', Brand.toggleButton());
-    document.getElementById('app-footer').innerHTML = `<span>© ${new Date().getFullYear()} <b>${U.esc(Brand.current.bankName)}</b> · ${U.esc(Brand.current.productName)}</span>
-      <span>${U.esc(Brand.current.tagline)} · Prototype – data stored in this browser only · names of people are made up or randomly generated</span>`;
+    document.getElementById('app-footer').innerHTML = `<span>© ${new Date().getFullYear()} <b>${U.esc(Brand.current.bankName)}</b>, ${U.esc(Brand.current.productName)}</span>
+      <span>${U.esc(Brand.current.tagline)}, Prototype, data stored in this browser only, names of people are made up or randomly generated</span>`;
   },
 
   advance(kind) {
@@ -146,7 +148,7 @@ const App = {
         Store.audit('CLOCK_ADVANCED', null, `Clock moved to ${U.fmtDateTime(target)}`);
         Store.save();
         App.render();
-        UI.toast(n ? `Clock moved to ${U.fmtDateTime(target)} – ${n} scheduled notification(s) sent.` : `Clock moved to ${U.fmtDateTime(target)}.`, n ? 'ok' : 'info');
+        UI.toast(n ? `Clock moved to ${U.fmtDateTime(target)}: ${n} scheduled notification(s) sent.` : `Clock moved to ${U.fmtDateTime(target)}.`, n ? 'ok' : 'info');
       } catch (e) { UI.error(e); }
     };
     if (kind === 'h') return go(new Date(now.getTime() + 3600000));

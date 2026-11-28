@@ -5,7 +5,7 @@ const Views = {
   /* ---------------- dashboard ---------------- */
   dashboard() {
     const u = Store.user();
-    UI.setTitle('Dashboard', `${ROLES[u.role]} · ${UI.branchName(Engine.workingBranch(u))}`);
+    UI.setTitle('Dashboard', `${ROLES[u.role]}, ${UI.branchName(Engine.workingBranch(u))}`);
     if (u.role === 'ADMIN') {
       document.getElementById('view').innerHTML = `<div class="alert info" style="margin-bottom:16px"><div>Administration: templates, branches, users and rules are under <a href="#/admin/templates">Administration</a>.</div></div>${Views.unreconciledCard()}`;
       return;
@@ -46,7 +46,7 @@ const Views = {
             <div class="card-b">${recent.length ? `<ul class="timeline">${recent.map(e => `
               <li class="${e.role === 'SYSTEM' ? 'sys' : ''}">
                 <div class="what">${U.esc(Views.actionLabel(e.action))} ${e.ref ? `<a href="#/app/${e.appId}">${U.esc(e.ref)}</a>` : ''}</div>
-                <div class="meta">${U.esc(e.userName)} · ${U.fmtDateTime(e.at)}</div>
+                <div class="meta">${U.esc(e.userName)}, ${U.fmtDateTime(e.at)}</div>
               </li>`).join('')}</ul>` : '<div class="muted">No activity yet.</div>'}</div>
           </div>
         </div>
@@ -94,7 +94,7 @@ const Views = {
 
   unreconciledPage(mode) {
     if (!Access.has(Store.user(), 'view.unreconciled')) { location.hash = '#/dashboard'; return; }
-    UI.setTitle('Unreconciled items', 'All branches · visible to all users');
+    UI.setTitle('Unreconciled items', 'All branches, visible to all users');
     const f = Views.unrecFilter = Views.unrecFilter || { q: '', branch: '', when: '' };
     if (mode === 'overdue') f.when = 'overdue';
     const all = Engine.unreconciled();
@@ -102,7 +102,7 @@ const Views = {
       <div class="alert info" style="margin-bottom:12px"><div>Advance payments that have been paid but not yet reconciled. Inputters should check this list (by account or ID number) and may reject new applications from clients with unreconciled items.</div></div>
       <div class="toolbar">
         <input type="search" id="ur-q" placeholder="Search client, account, ID number, reference…" value="${U.esc(f.q)}" style="flex:1;min-width:240px">
-        <select id="ur-branch"><option value="">All branches</option>${Store.state.branches.map(b => `<option value="${b.id}" ${f.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} · ${U.esc(b.name)}</option>`).join('')}</select>
+        <select id="ur-branch"><option value="">All branches</option>${Store.state.branches.map(b => `<option value="${b.id}" ${f.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} ${U.esc(b.name)}</option>`).join('')}</select>
         <select id="ur-when"><option value="">All</option><option value="overdue" ${f.when === 'overdue' ? 'selected' : ''}>Overdue</option><option value="14" ${f.when === '14' ? 'selected' : ''}>Due within 14 days</option></select>
         <span class="muted" id="ur-count"></span>${Export.button()}
       </div>
@@ -121,7 +121,7 @@ const Views = {
     U.$('#ur-when').addEventListener('change', e => { f.when = e.target.value; draw(); });
     Export.attach(document.getElementById('view'), () => ({
       title: 'Unreconciled advance payments',
-      subtitle: `${f.branch ? UI.branchName(f.branch) : 'All branches'}${f.when === 'overdue' ? ' · overdue only' : f.when ? ` · due within ${f.when} days` : ''} · as at ${U.fmtDate(Store.now())}`,
+      subtitle: `${f.branch ? UI.branchName(f.branch) : 'All branches'}${f.when === 'overdue' ? ', overdue only' : f.when ? `, due within ${f.when} days` : ''}, as at ${U.fmtDate(Store.now())}`,
       filename: `unreconciled_${U.dayKey(Store.now())}`,
       sections: [{ heading: 'Unreconciled items',
         columns: [{ label: 'Reference' }, { label: 'Client' }, { label: 'Account' }, { label: 'ID type' }, { label: 'ID number' }, { label: 'Branch' }, { label: 'Currency' }, { label: 'Amount', num: 2 }, { label: 'Beneficiary' }, { label: 'Country' }, { label: 'Reconcile by' }, { label: 'Days left', num: 0 }],
@@ -135,7 +135,7 @@ const Views = {
       CREATED: 'Captured', EDITED: 'Edited', SUBMITTED: 'Submitted', REOPENED: 'Reopened', DISCARDED: 'Draft discarded',
       AUTHORISED: 'Authorised', RETURNED: 'Returned to inputter', REJECTED: 'Rejected', REJECTED_AT_INPUT: 'Rejected at input', ALLOCATED: 'Forex allocated',
       FUNDING_CONFIRMED: 'Funding confirmed', ALLOCATION_FORFEITED: 'Allocation forfeited', EC_RECOMMENDATION: 'EC recommendation',
-      ASSIGNED: 'Assigned', PAYMENT_RECORDED: 'Payment recorded', RECONCILED: 'Reconciled', EXPIRED: 'Closed – not allocated',
+      ASSIGNED: 'Assigned', PAYMENT_RECORDED: 'Payment recorded', RECONCILED: 'Reconciled', EXPIRED: 'Closed, not allocated',
       COMMENTED: 'Comment', LOGIN: 'Signed in', LOGOUT: 'Signed out', LOGIN_FAILED: 'Failed sign-in', ACCOUNT_LOCKED: 'Account locked',
       ACCOUNT_UNLOCKED: 'Account unlocked', PASSWORD_CHANGED: 'Password changed', PASSWORD_SET_BY_ADMIN: 'Temporary password set',
       PASSWORD_RESET_REQUESTED: 'Password reset requested', PASSWORD_RESET: 'Password reset', REPORT_EXPORTED: 'Report exported', BRANDING_UPDATED: 'Branding updated', UPLOAD_BLOCKED: 'Upload blocked (security check)', TEMPLATE_UPDATED: 'Template updated', SETTINGS_UPDATED: 'Settings updated',
@@ -148,7 +148,7 @@ const Views = {
   extraCol(queueId) {
     if (queueId === 'travel') return ['Travel date', a => `${U.fmtDate(a.details?.travelDate)}<br><small>${U.daysBetween(Store.now(), a.details?.travelDate)} days</small>`];
     if (queueId === 'recon') return ['Reconcile by', a => { const d = U.daysBetween(Store.now(), a.recon.dueDate); return `${U.fmtDate(a.recon.dueDate)}<br>${d < 0 ? UI.tag(`${-d} days overdue`, 'red') : `<small>${d} days</small>`}`; }];
-    if (queueId === 'expiring') return ['Expiring', a => Engine.expiries(a).map(x => `${U.esc(x.item)}<br><small>${U.esc(x.when)} · ${U.esc(x.timeLeft)}</small>`).join('<br>')];
+    if (queueId === 'expiring') return ['Expiring', a => Engine.expiries(a).map(x => `${U.esc(x.item)}<br><small>${U.esc(x.when)}, ${U.esc(x.timeLeft)}</small>`).join('<br>')];
     if (queueId === 'awaitingFunding') return ['Fund by', a => { const al = a.allocations.find(x => x.status === 'AWAITING_FUNDING'); return al ? U.fmtDateTime(al.deadline) : '—'; }];
     return null;
   },
@@ -248,7 +248,7 @@ const Views = {
       </div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Filters <small class="muted" id="lf-active"></small></h2><button class="btn-sm" id="lf-clear">Clear all</button></div>
         <div class="card-b grid g4">
-          ${showBranch ? sel('branch', 'Branch', [['', 'All branches'], ...Store.state.branches.map(b => [b.id, `${b.code} · ${b.name}${usedBranches.has(b.id) ? '' : ' (none)'}`])]) : ''}
+          ${showBranch ? sel('branch', 'Branch', [['', 'All branches'], ...Store.state.branches.map(b => [b.id, `${b.code} ${b.name}${usedBranches.has(b.id) ? '' : ' (none)'}`])]) : ''}
           ${sel('status', 'Status', [['', 'All statuses'], ...Object.entries(STATUS).map(([k, s]) => [k, s.label])])}
           ${sel('type', 'Transaction type', [['', 'All types'], ...Object.entries(TXN_TYPES).map(([k, t]) => [k, t.label])])}
           ${sel('currency', 'Currency', [['', 'All currencies'], ...CURRENCIES.map(c => [c, c])])}
@@ -295,10 +295,10 @@ const Views = {
       if (f.acctType) parts.push(ACCOUNT_TYPES[f.acctType]);
       if (f.ec) parts.push(f.ec === 'PENDING' ? 'EC not yet reviewed' : `EC: ${f.ec}`);
       if (f.assigned) parts.push(f.assigned === 'yes' ? 'Assigned' : 'Not assigned');
-      if (f.from || f.to) parts.push(`${({ applied: 'Applied', authorised: 'Authorised', updated: 'Updated' })[f.dateBasis]} ${f.from ? U.fmtDate(f.from) : '…'} – ${f.to ? U.fmtDate(f.to) : '…'}`);
-      if (f.minUSD !== '' || f.maxUSD !== '') parts.push(`USD ${f.minUSD || 0} – ${f.maxUSD || '∞'}`);
+      if (f.from || f.to) parts.push(`${({ applied: 'Applied', authorised: 'Authorised', updated: 'Updated' })[f.dateBasis]} ${f.from ? U.fmtDate(f.from) : '…'}: ${f.to ? U.fmtDate(f.to) : '…'}`);
+      if (f.minUSD !== '' || f.maxUSD !== '') parts.push(`USD ${f.minUSD || 0}: ${f.maxUSD || '∞'}`);
       if (f.q) parts.push(`Search “${f.q}”`);
-      return parts.length ? parts.join(' · ') : 'No filters';
+      return parts.length ? parts.join(', ') : 'No filters';
     };
     Export.attach(view, () => ({
       title: q.label, subtitle: filterText(), filename: `${queueId}_${U.dayKey(Store.now())}`,
@@ -340,7 +340,7 @@ const Views = {
       return;
     }
     const u = Store.user();
-    UI.setTitle(`${app.ref} · ${app.customer?.name || 'New application'}`, `${UI.typeLabel(app.type)} · ${UI.branchName(app.branchId)}`);
+    UI.setTitle(`${app.ref}, ${app.customer?.name || 'New application'}`, `${UI.typeLabel(app.type)}, ${UI.branchName(app.branchId)}`);
     const t = Engine.totals(app);
     const c = app.customer || {}, b = app.beneficiary || {}, d = app.details || {};
     const v = Rules.validate(app);
@@ -364,7 +364,7 @@ const Views = {
         ['Travel → return', `${U.fmtDate(d.travelDate)} → ${U.fmtDate(d.returnDate)}${tr.days ? ` <small>(${tr.days} days)</small>` : ''}`],
         ['Allowance check', tr.days ? `≈ USD ${U.num(tr.amountUSD)} of max USD ${U.num(tr.maxUSD)} (${tr.days} × USD ${Store.state.settings.perDiemUSD})` : '—'],
         ['Ticket required', tr.ticketRequired ? 'Yes' : `No (≤ USD ${U.num(Store.state.settings.ticketThresholdUSD, 0)})`],
-        app.type === 'MEDICAL' && (d.invoiceNumber || d.invoiceDate) && ['Medical invoice', `${e(d.invoiceNumber || '')}${d.invoiceDate ? ` · ${U.fmtDate(d.invoiceDate)}` : ''}`],
+        app.type === 'MEDICAL' && (d.invoiceNumber || d.invoiceDate) && ['Medical invoice', `${e(d.invoiceNumber || '')}${d.invoiceDate ? `, ${U.fmtDate(d.invoiceDate)}` : ''}`],
       ]);
     } else if (['ADVANCE', 'FREIGHT', 'OPEN_ACCOUNT'].includes(app.type)) {
       typeDetails = kv([['Invoice number', e(d.invoiceNumber)], ['Invoice date', d.invoiceDate ? U.fmtDate(d.invoiceDate) : '<span class="muted">not captured</span>'],
@@ -384,8 +384,8 @@ const Views = {
             <div class="btn-row">${UI.badge(app.status)} ${UI.tag(TXN_TYPES[app.type]?.category || 'No type', 'blue')} ${UI.tag(`Branch: ${UI.branchName(app.branchId)}`, 'violet')}
               ${Engine.isOpen(app) && Engine.ageDays(app) > Store.state.settings.agingDays ? UI.tag(`Open ${Engine.ageDays(app)} days`, 'red') : ''}
               ${app.recon ? UI.tag(app.recon.status !== 'RECONCILED' ? `Reconcile by ${U.fmtDate(app.recon.dueDate)}` : 'Reconciled', app.recon.status !== 'RECONCILED' ? 'amber' : 'green') : ''}
-              ${app.closedShort ? UI.tag('Closed short – balance cancelled', 'grey') : ''}</div>
-            <small>Captured ${U.fmtDateTime(app.createdAt)} by ${e(UI.userName(app.createdBy))}${app.authorisedBy ? ` · authorised by ${e(UI.userName(app.authorisedBy))}` : ''}</small>
+              ${app.closedShort ? UI.tag('Closed short, balance cancelled', 'grey') : ''}</div>
+            <small>Captured ${U.fmtDateTime(app.createdAt)} by ${e(UI.userName(app.createdBy))}${app.authorisedBy ? `, authorised by ${e(UI.userName(app.authorisedBy))}` : ''}</small>
           </div>
           ${Views.flow(app)}
           <div class="amounts" style="margin-top:14px">
@@ -404,15 +404,15 @@ const Views = {
 
           <div class="card"><div class="card-h"><h2>Customer & transaction</h2></div><div class="card-b kv-cols">
             ${kv([['Customer', e(c.name)], ['Account', `<span class="mono">${e(c.account)}</span>`], ['Account type', e(ACCOUNT_TYPES[c.accountType])],
-              ['ID', c.idType ? `${e(ID_TYPE_LABELS[c.idType] || c.idType)}<br><span class="mono">${e(c.idNumber)}</span>` : ''], ['Address', e(c.address)], ['Email', c.email ? e(c.email) : '<span class="muted">none – SMS used</span>'], ['Contact number', e(c.phone)],
+              ['ID', c.idType ? `${e(ID_TYPE_LABELS[c.idType] || c.idType)}<br><span class="mono">${e(c.idNumber)}</span>` : ''], ['Address', e(c.address)], ['Email', c.email ? e(c.email) : '<span class="muted">none: SMS used</span>'], ['Contact number', e(c.phone)],
               ...(c.contacts || []).filter(k => k.value).map(k => [k.kind === 'email' ? 'Additional email' : 'Additional phone', `${e(k.value)}${k.name ? `<br><small>${e(k.name)}</small>` : ''}`]),
-              ['Core banking (CBS)', c.cbs ? `Fetched ${U.fmtDateTime(c.cbs.at)} <small>(${e(c.cbs.source)})</small>${typeof CBS !== 'undefined' && CBS.amended(app).length ? `<br>${UI.tag(`Amended: ${CBS.amended(app).join(', ')}`, 'amber')}` : ''}` : '<span class="muted">not fetched – entered manually</span>']])}
+              ['Core banking (CBS)', c.cbs ? `Fetched ${U.fmtDateTime(c.cbs.at)} <small>(${e(c.cbs.source)})</small>${typeof CBS !== 'undefined' && CBS.amended(app).length ? `<br>${UI.tag(`Amended: ${CBS.amended(app).join(', ')}`, 'amber')}` : ''}` : '<span class="muted">not fetched, entered manually</span>']])}
             ${kv([['Transaction type', e(UI.typeLabel(app.type))], ['Account balance', U.money(app.balance, app.balanceCurrency)], ['Amount applied', `<b>${U.money(app.amount, app.currency)}</b>`], ['≈ MWK', U.num(Rules.toMWK(app.amount, app.currency))],
-              ['Branch', (br => br ? `<b>${e(br.name)}</b> <small class="mono">${e(br.code)}</small><br><small>${e(br.phone)} · ${e(br.email)}</small>` : '—')(Store.branch(app.branchId))],
+              ['Branch', (br => br ? `<b>${e(br.name)}</b> <small class="mono">${e(br.code)}</small><br><small>${e(br.phone)}, ${e(br.email)}</small>` : '—')(Store.branch(app.branchId))],
               ['Applied', `${U.fmtDate(Engine.appliedAt(app))}${Engine.isOpen(app) ? ` <small>(${Engine.ageDays(app)} days ago)</small>` : ''}`]])}
           </div></div>
 
-          ${(h => `<div class="card"><div class="card-h"><h2>Client history</h2><small>${h.length} other application(s) for account ${e(c.account)} · all branches</small></div>
+          ${(h => `<div class="card"><div class="card-h"><h2>Client history</h2><small>${h.length} other application(s) for account ${e(c.account)}, all branches</small></div>
             <div class="card-b tight">${Views.historyTable(h)}</div></div>`)(Engine.clientHistory(c.account, app.id))}
 
           <div class="card"><div class="card-h"><h2>Beneficiary</h2></div><div class="card-b">
@@ -444,11 +444,11 @@ const Views = {
 
           ${app.payments.length ? `<div class="card"><div class="card-h"><h2>Payments</h2></div><div class="card-b tight"><div class="table-wrap"><table>
             <thead><tr><th>Date</th><th>Reference</th><th>Correspondent</th><th class="num">Amount</th><th class="num">Rate</th><th class="num">MWK</th><th>Outcome</th></tr></thead><tbody>
-            ${app.payments.map(p => `<tr><td>${U.fmtDate(p.valueDate)}<br><small>${e(UI.userName(p.by))}</small></td><td class="mono">${e(p.reference)}</td><td>${e(Store.state.correspondents.find(x => x.id === p.correspondentId)?.name || '—')}</td><td class="num">${U.money(p.amount, app.currency)}</td><td class="num">${U.num(p.rate, 4)}</td><td class="num">${U.num(p.mwk)}</td><td>${p.reversed ? `${UI.tag('Reversed', 'red')}<br><small>${U.fmtDate(p.reversed.at)} · ${e(p.reversed.reason)}</small>` : p.outcome === 'FULL' ? UI.tag('Fully paid', 'green') : UI.tag('Partly paid', 'amber')}</td></tr>`).join('')}
+            ${app.payments.map(p => `<tr><td>${U.fmtDate(p.valueDate)}<br><small>${e(UI.userName(p.by))}</small></td><td class="mono">${e(p.reference)}</td><td>${e(Store.state.correspondents.find(x => x.id === p.correspondentId)?.name || '—')}</td><td class="num">${U.money(p.amount, app.currency)}</td><td class="num">${U.num(p.rate, 4)}</td><td class="num">${U.num(p.mwk)}</td><td>${p.reversed ? `${UI.tag('Reversed', 'red')}<br><small>${U.fmtDate(p.reversed.at)}, ${e(p.reversed.reason)}</small>` : p.outcome === 'FULL' ? UI.tag('Fully paid', 'green') : UI.tag('Partly paid', 'amber')}</td></tr>`).join('')}
             </tbody></table></div></div></div>` : ''}
 
           ${app.recon ? `<div class="card"><div class="card-h"><h2>Advance payment reconciliation</h2></div><div class="card-b">
-            ${kv([['Expected reconciliation', `${U.fmtDate(app.recon.dueDate)} <small>(${Store.state.settings.reconDays} days from full payment)</small>`], ['Status', app.recon.status !== 'RECONCILED' ? (U.daysBetween(Store.now(), app.recon.dueDate) < 0 ? UI.tag(`Overdue by ${-U.daysBetween(Store.now(), app.recon.dueDate)} days`, 'red') : UI.tag(`Pending – ${U.daysBetween(Store.now(), app.recon.dueDate)} days left`, 'amber')) : UI.tag(`Reconciled ${U.fmtDate(app.recon.reconciledAt)}`, 'green')],
+            ${kv([['Expected reconciliation', `${U.fmtDate(app.recon.dueDate)} <small>(${Store.state.settings.reconDays} days from full payment)</small>`], ['Status', app.recon.status !== 'RECONCILED' ? (U.daysBetween(Store.now(), app.recon.dueDate) < 0 ? UI.tag(`Overdue by ${-U.daysBetween(Store.now(), app.recon.dueDate)} days`, 'red') : UI.tag(`Pending: ${U.daysBetween(Store.now(), app.recon.dueDate)} days left`, 'amber')) : UI.tag(`Reconciled ${U.fmtDate(app.recon.reconciledAt)}`, 'green')],
               ['Reminders', `2 per week in the 2 weeks before the due date (days ${Store.state.settings.reconPreDueOffsets.join(', ')} before), then every ${Store.state.settings.reconOverdueEveryDays} days until reconciled.`]])}
           </div></div>` : ''}` : ''}
 
@@ -486,8 +486,8 @@ const Views = {
   recordAuditModel(app) {
     const c = app.customer || {};
     return {
-      title: `Audit trail – ${app.ref}`,
-      subtitle: `${c.name || ''} (${c.account || ''}) · ${UI.typeLabel(app.type)} · ${U.money(app.amount, app.currency)} · ${UI.branchName(app.branchId)} · ${STATUS[app.status].label}`,
+      title: `Audit trail: ${app.ref}`,
+      subtitle: `${c.name || ''} (${c.account || ''}), ${UI.typeLabel(app.type)}, ${U.money(app.amount, app.currency)}, ${UI.branchName(app.branchId)}, ${STATUS[app.status].label}`,
       filename: `audit_${app.ref}`,
       sections: [
         { heading: 'Audit trail', columns: Reports.auditColumns.filter(col => col.label !== 'Reference'), rows: this.recordAudit(app).map(x => Reports.auditRow(x).filter((_, i) => i !== 4)) },
@@ -507,7 +507,7 @@ const Views = {
     if (can('edit')) out.push(`<a class="btn" href="#/edit/${app.id}" style="width:100%;justify-content:center">✎ Edit application</a>`);
     if (can('submit')) out.push(btn('submit', 'Submit for review', 'btn-primary'));
     if (can('reopen')) out.push(btn('reopen', app.status === 'PENDING_AUTH' ? 'Recall & reopen for editing' : 'Reopen application'));
-    if (can('inputReject')) out.push(btn('inputReject', '✕ Reject – unreconciled items', 'btn-danger'));
+    if (can('inputReject')) out.push(btn('inputReject', '✕ Reject, unreconciled items', 'btn-danger'));
     if (can('discard')) out.push(btn('discard', 'Discard draft', 'btn-danger'));
     if (can('authorise')) out.push(btn('authorise', '✓ Authorise', 'btn-success'));
     if (can('reject')) out.push(btn('reject', '✕ Reject…', 'btn-danger'));
@@ -544,11 +544,11 @@ const Views = {
     return `<ul class="timeline">${items.map(i => {
       if (i.kind === 'comment') {
         const c = i.c;
-        return `<li class="cm"><div class="what">${U.esc(c.kind)}</div><div class="meta">${U.esc(c.userName)} · ${U.esc(ROLES[c.role] || 'System')} · ${U.fmtDateTime(c.at)}</div><div class="txt">${U.esc(c.text)}</div></li>`;
+        return `<li class="cm"><div class="what">${U.esc(c.kind)}</div><div class="meta">${U.esc(c.userName)}, ${U.esc(ROLES[c.role] || 'System')}, ${U.fmtDateTime(c.at)}</div><div class="txt">${U.esc(c.text)}</div></li>`;
       }
       const e = i.e;
       return `<li class="${e.role === 'SYSTEM' ? 'sys' : ''}"><div class="what">${U.esc(Views.actionLabel(e.action))}</div>
-        <div class="meta">${U.esc(e.userName)} · ${U.fmtDateTime(e.at)}</div>
+        <div class="meta">${U.esc(e.userName)}, ${U.fmtDateTime(e.at)}</div>
         ${e.details && e.action !== 'COMMENTED' ? `<div class="chg">${U.esc(e.details)}</div>` : ''}
         ${(e.changes || []).map(ch => `<div class="chg">${U.esc(ch.field)}: ${ch.from !== '' ? `<del>${U.esc(ch.from)}</del>` : ''} ${ch.to !== '' ? `→ <ins>${U.esc(ch.to)}</ins>` : ''}</div>`).join('')}</li>`;
     }).join('')}</ul>`;
@@ -560,7 +560,7 @@ const Views = {
     if (m.userIds?.includes(u.id) && !m.readBy.includes(u.id)) { m.readBy.push(u.id); Store.save(); App.renderChrome(); }
     UI.modal({
       title: m.subject, wide: true, closeLabel: 'Close',
-      body: `<dl class="kv" style="margin-bottom:12px">${m.from ? `<dt>From</dt><dd>${U.esc(m.from)} ${UI.tag('No-reply', 'grey')}</dd>` : ''}<dt>To</dt><dd>${U.esc(m.toLabel)} &lt;${U.esc(m.to)}&gt;</dd><dt>Channel</dt><dd>${U.esc(m.channel)} · ${U.esc(m.audience)}</dd><dt>Sent</dt><dd>${U.fmtDateTime(m.at)}</dd><dt>Template</dt><dd>${U.esc(m.template)}</dd>${m.ref ? `<dt>Application</dt><dd><a href="#/app/${m.appId}" data-close>${U.esc(m.ref)}</a></dd>` : ''}</dl><div class="msg-body">${U.esc(m.body)}</div>`,
+      body: `<dl class="kv" style="margin-bottom:12px">${m.from ? `<dt>From</dt><dd>${U.esc(m.from)} ${UI.tag('No-reply', 'grey')}</dd>` : ''}<dt>To</dt><dd>${U.esc(m.toLabel)} &lt;${U.esc(m.to)}&gt;</dd><dt>Channel</dt><dd>${U.esc(m.channel)}, ${U.esc(m.audience)}</dd><dt>Sent</dt><dd>${U.fmtDateTime(m.at)}</dd><dt>Template</dt><dd>${U.esc(m.template)}</dd>${m.ref ? `<dt>Application</dt><dd><a href="#/app/${m.appId}" data-close>${U.esc(m.ref)}</a></dd>` : ''}</dl><div class="msg-body">${U.esc(m.body)}</div>`,
     });
   },
 
@@ -603,7 +603,7 @@ const Actions = {
 
   submit(app) {
     const v = Rules.validate(app);
-    if (v.errors.length) { UI.toast(`Fix ${v.errors.length} issue(s) before submitting – see Validation.`, 'error'); return; }
+    if (v.errors.length) { UI.toast(`Fix ${v.errors.length} issue(s) before submitting, see Validation.`, 'error'); return; }
     UI.modal({
       title: `Submit ${app.ref} for review`,
       body: `${v.warnings.map(w => `<div class="alert warn">! ${U.esc(w.msg)}</div>`).join('')}<label class="f" style="margin-top:10px"><span>Comment to authoriser (optional)</span><textarea name="comment"></textarea></label>`,
@@ -614,7 +614,7 @@ const Actions = {
   inputReject(app) {
     const items = Engine.unreconciledFor(app);
     UI.modal({
-      title: `Reject ${app.ref} – unreconciled items`,
+      title: `Reject ${app.ref}, unreconciled items`,
       body: `<div class="alert error" style="margin-bottom:10px"><div>The client has ${items.length} unreconciled advance payment(s): ${items.map(a => `<b class="mono">${U.esc(a.ref)}</b> (due ${U.fmtDate(a.recon.dueDate)})`).join(', ')}.</div></div>
         <label class="f"><span>Reason (internal) <b class="req">*</b></span><textarea name="reason" rows="2">Client has unreconciled advance payment(s): ${U.esc(items.map(a => a.ref).join(', '))}</textarea></label>
         <label class="f" style="margin-top:10px"><span>Message to client</span><textarea name="clientMessage" rows="7">${U.esc(Engine.unreconciledMessage(items))}</textarea><div class="hint">Sent by email, or by SMS if there is no email. The application is kept in the client's history.</div></label>`,
@@ -687,7 +687,7 @@ const Actions = {
     const cross = app.currency !== 'USD' && s.rates[app.currency] ? (s.rates[app.currency] / s.rates.USD).toFixed(4) : '';
     const deadline = Engine.fundingDeadline();
     UI.modal({
-      title: `Allocate forex – ${app.ref}`,
+      title: `Allocate forex: ${app.ref}`,
       body: `<div class="grid g2">
           <label class="f"><span>Amount to allocate (${app.currency}) <b class="req">*</b></span><input name="amount" type="number" step="0.01" value="${t.unallocated}"><div class="hint">Unallocated: ${U.money(t.unallocated, app.currency)}</div></label>
           <label class="f"><span>Value date</span><input name="valueDate" type="date" value="${U.dayKey(Store.now())}"></label>
@@ -734,7 +734,7 @@ const Actions = {
 
   recommend(app) {
     UI.modal({
-      title: `Exchange Control review – ${app.ref}`,
+      title: `Exchange Control review: ${app.ref}`,
       body: `<div class="radio-row" style="margin-bottom:12px">${RECOMMENDATIONS.map((r, i) => `<label class="radio-card"><input type="radio" name="recommendation" value="${r}" ${(app.ec?.recommendation || RECOMMENDATIONS[0]) === r ? 'checked' : ''}><span><b>${r}</b></span></label>`).join('')}</div>
         <label class="f"><span>Recommendation note</span><textarea name="note" rows="3">${U.esc(app.ec?.note || '')}</textarea></label>`,
       actions: [{ label: 'Save recommendation', onClick: el => { Engine.recommend(app, UI.formData(el)); Actions.done('Recommendation saved.'); } }],
@@ -749,7 +749,7 @@ const Actions = {
           <label class="radio-card"><input type="radio" name="kind" value="SELF" checked><span><b>Myself</b></span></label>
           <label class="radio-card"><input type="radio" name="kind" value="USER"><span><b>A user</b></span></label>
           <label class="radio-card"><input type="radio" name="kind" value="BRANCH"><span><b>A branch</b></span></label></div>
-        <label class="f hidden" id="as-user"><span>User</span><select name="userId">${S.users.filter(u => u.role !== 'ADMIN' && u.active !== false).map(u => `<option value="${u.id}">${U.esc(u.name)} – ${ROLES[u.role]}, ${U.esc(UI.branchName(u.branchId))}</option>`).join('')}</select></label>
+        <label class="f hidden" id="as-user"><span>User</span><select name="userId">${S.users.filter(u => u.role !== 'ADMIN' && u.active !== false).map(u => `<option value="${u.id}">${U.esc(u.name)}: ${ROLES[u.role]}, ${U.esc(UI.branchName(u.branchId))}</option>`).join('')}</select></label>
         <label class="f hidden" id="as-branch"><span>Branch</span><select name="branchId">${S.branches.map(b => `<option value="${b.id}" ${b.id === app.branchId ? 'selected' : ''}>${U.esc(b.name)}</option>`).join('')}</select></label>
         <label class="f" style="margin-top:10px"><span>Instruction (optional)</span><textarea name="note"></textarea></label>`,
       onOpen: el => el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', () => {
@@ -764,10 +764,10 @@ const Actions = {
   pay(app) {
     const t = Engine.totals(app);
     UI.modal({
-      title: `Record payment – ${app.ref}`,
+      title: `Record payment: ${app.ref}`,
       body: `<div class="radio-row" style="margin-bottom:12px">
           <label class="radio-card"><input type="radio" name="outcome" value="${t.fundedUnpaid >= t.balance - 0.005 ? 'FULL' : 'PART'}" checked><span><b>${t.fundedUnpaid >= t.balance - 0.005 ? 'Fully paid' : 'Partly paid'}</b><small>${t.fundedUnpaid >= t.balance - 0.005 ? 'Closes the record and notifies the client, the inputter and the branch.' : `Balance of ${U.money(t.balance - t.fundedUnpaid, app.currency)} still required.`}</small></span></label>
-          <label class="radio-card"><input type="radio" name="outcome" value="${t.fundedUnpaid >= t.balance - 0.005 ? 'PART' : 'FULL'}"><span><b>${t.fundedUnpaid >= t.balance - 0.005 ? 'Partly paid' : 'Fully paid – close short'}</b><small>${t.fundedUnpaid >= t.balance - 0.005 ? 'Pay less than the balance; the rest stays outstanding.' : 'Close the record at the amount paid and cancel the rest.'}</small></span></label></div>
+          <label class="radio-card"><input type="radio" name="outcome" value="${t.fundedUnpaid >= t.balance - 0.005 ? 'PART' : 'FULL'}"><span><b>${t.fundedUnpaid >= t.balance - 0.005 ? 'Partly paid' : 'Fully paid, close short'}</b><small>${t.fundedUnpaid >= t.balance - 0.005 ? 'Pay less than the balance; the rest stays outstanding.' : 'Close the record at the amount paid and cancel the rest.'}</small></span></label></div>
         <div class="grid g2">
           <label class="f"><span>Amount paid (${app.currency}) <b class="req">*</b></span><input name="amount" type="number" step="0.01" value="${t.fundedUnpaid}"><div class="hint">Funded and available: ${U.money(t.fundedUnpaid, app.currency)}</div></label>
           <label class="f"><span>Value date</span><input name="valueDate" type="date" value="${U.dayKey(Store.now())}"></label>

@@ -354,7 +354,7 @@ const Cbm = {
   unresolved(app) { return this.flags(app).filter(f => !this.resolved(app, f)); },
 
   describe(row) { return `"${row.n || '—'}"${row.i ? `, ID ${row.i}` : ''}${row.b ? ` (${row.b}${row.br ? `, ${row.br}` : ''})` : ''}${row.r ? `, EC no ${row.r}` : ''}${row.a ? `, account ${row.a}` : ''}${row.fx ? `, our ref ${row.fx}` : ''}${row.m ? `, ${row.c || ''} ${U.num(row.m)}` : ''}`; },
-  details(row) { return [row.i && `ID ${row.i}`, row.b && `${row.b}${row.br ? ` – ${row.br}` : ''}`, row.a && `account ${row.a}`, row.fx && `our ref ${row.fx}`, row.r && `EC no ${row.r}`, row.m && `${row.c || ''} ${typeof row.m === 'number' ? U.num(row.m) : row.m}`, row.ben && `to ${row.ben}`, row.d && `paid ${row.d}`, row.u && `due ${row.u}`].filter(Boolean).join(' · '); },
+  details(row) { return [row.i && `ID ${row.i}`, row.b && `${row.b}${row.br ? `: ${row.br}` : ''}`, row.a && `account ${row.a}`, row.fx && `our ref ${row.fx}`, row.r && `EC no ${row.r}`, row.m && `${row.c || ''} ${typeof row.m === 'number' ? U.num(row.m) : row.m}`, row.ben && `to ${row.ben}`, row.d && `paid ${row.d}`, row.u && `due ${row.u}`].filter(Boolean).join(', '); },
 
   /* ---------- the list page (#/cbm) ---------- */
   page() {
@@ -376,18 +376,18 @@ const Cbm = {
             ${L ? `<dl class="kv"><dt>File</dt><dd>${e(L.fileName)}${L.file ? ` ${DocView.buttons(L.file)}` : ''}</dd><dt>Uploaded</dt><dd>${U.fmtDateTime(L.uploadedAt)} by ${e(L.uploadedByName)}</dd>
                 <dt>Entries</dt><dd><b>${U.num(L.rows.length, 0)}</b> from ${new Set(L.rows.map(r => r.b).filter(Boolean)).size || '—'} bank(s)</dd>${L.note ? `<dt>Note</dt><dd>${e(L.note)}</dd>` : ''}</dl>`
               : `<div class="empty">${S.cbmList?.clearedAt ? `The list was cleared ${U.fmtDateTime(S.cbmList.clearedAt)} by ${e(S.cbmList.clearedByName || '')}.` : 'No list uploaded yet.'}</div>`}
-            <p class="muted" style="margin:10px 0 0;font-size:12.5px">${e(this.types().map(t => TXN_TYPES[t]?.label || t).join(', ') || 'No')} applications are checked against the list for the same account number (including the customer's other accounts), ID number, phone or email, or a similar name. Add the account number or our application reference to this bank's own entries (ACCOUNT NO / OUR REF columns, or below – Exchange Control and the branch named on the entry) so its clients are flagged. A match must be resolved before the application can be submitted: the client's ID is different, or the other bank confirms the client has reconciled (its email or clearance letter is uploaded). ${canUp ? 'Excel workbooks (.xlsx) and CSV files can be uploaded: new entries are added and those already on the list are skipped, with a report. Clear list empties it.' : 'Treasury and Exchange Control upload the list.'}</p>
+            <p class="muted" style="margin:10px 0 0;font-size:12.5px">${e(this.types().map(t => TXN_TYPES[t]?.label || t).join(', ') || 'No')} applications are checked against the list for the same account number (including the customer's other accounts), ID number, phone or email, or a similar name. Add the account number or our application reference to this bank's own entries (ACCOUNT NO / OUR REF columns, or below: Exchange Control and the branch named on the entry) so its clients are flagged. A match must be resolved before the application can be submitted: the client's ID is different, or the other bank confirms the client has reconciled (its email or clearance letter is uploaded). ${canUp ? `Excel workbooks (.xlsx) and CSV files can be uploaded: new entries are added and those already on the list are skipped, with a report. Clear list empties it${admin ? ' and deletes its entries' : '; its entries are kept in the archive'}.` : 'Treasury and Exchange Control upload the list.'}</p>
           </div></div>
           ${admin ? `<div class="card"><div class="card-h"><h2>Checking</h2><small>Administrator</small></div><div class="card-b">
             <div class="f"><span>Applications checked against the list</span><div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${Object.entries(TXN_TYPES).map(([k, t]) => `<label class="btn-row" style="gap:5px"><input type="checkbox" data-cbt="${k}" ${this.types().includes(k) ? 'checked' : ''}> ${e(t.label)}</label>`).join('')}</div></div>
-            <label class="f" style="margin-top:10px"><span>Name matching</span><select id="cbm-level">${[[0.92, 'Strict – nearly the same name'], [0.85, 'Normal (recommended)'], [0.78, 'Broad – more possible matches to check']].map(([v, l]) => `<option value="${v}" ${Number(S.settings.cbmSensitivity || 0.85) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <label class="f" style="margin-top:10px"><span>Name matching</span><select id="cbm-level">${[[0.92, 'Strict, nearly the same name'], [0.85, 'Normal (recommended)'], [0.78, 'Broad, more possible matches to check']].map(([v, l]) => `<option value="${v}" ${Number(S.settings.cbmSensitivity || 0.85) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <button class="btn-primary btn-sm" id="cbm-set" style="margin-top:8px">Save</button></div></div>` : ''}
         </div>
         <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Applications matched to the list</h2><small>${flagged.length}</small></div><div class="card-b tight"><div class="table-wrap"><table>
           <thead><tr><th>Reference</th><th>Client</th><th>Status</th><th>Matched entries</th><th>Resolved</th><th></th></tr></thead>
           <tbody>${flagged.map(a => { const fl = this.flags(a), open = fl.filter(x => !this.resolved(a, x)).length;
             return `<tr><td class="mono">${e(a.ref)}</td><td>${e(a.customer?.name)}<br><small class="mono">${e(a.customer?.account)}</small></td><td>${UI.badge(a.status)}</td>
-              <td><small>${fl.map(x => `${e(x.row.n)} – ${e(x.reasons.join(', '))}`).join('<br>')}</small></td><td>${open ? UI.tag(`${open} open`, 'red') : UI.tag('All resolved', 'green')}</td><td><a class="btn btn-sm" href="#/app/${a.id}">Open</a></td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">No application has matched the list.</td></tr>'}</tbody>
+              <td><small>${fl.map(x => `${e(x.row.n)}: ${e(x.reasons.join(', '))}`).join('<br>')}</small></td><td>${open ? UI.tag(`${open} open`, 'red') : UI.tag('All resolved', 'green')}</td><td><a class="btn btn-sm" href="#/app/${a.id}">Open</a></td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">No application has matched the list.</td></tr>'}</tbody>
         </table></div></div></div>
         ${L ? `<div class="card"><div class="card-h"><h2>Entries</h2><small>${U.num(rows.length, 0)} of ${U.num(L.rows.length, 0)}</small></div>
           <div class="card-b" style="padding-bottom:6px">
@@ -397,7 +397,7 @@ const Cbm = {
               <select data-cf="branch" aria-label="Branch">${opts(distinct('br'), f.branch, 'All branches')}</select>
               <select data-cf="ccy" aria-label="Currency">${opts(distinct('c').map(x => x.toUpperCase()).filter((x, i, a) => a.indexOf(x) === i), f.ccy, 'All currencies')}</select>
               <select data-cf="due" aria-label="Due date">${[['', 'Any due date'], ['overdue', 'Overdue'], ['soon', 'Due within 30 days'], ['none', 'No due date']].map(([v, l]) => `<option value="${v}" ${f.due === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-              <select data-cf="link" aria-label="Account or reference">${[['', 'Linked or not'], ['missing', `${e(String(S.bank?.name || 'Our bank'))} – no account or ref yet`], ['linked', 'With an account or ref']].map(([v, l]) => `<option value="${v}" ${f.link === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+              <select data-cf="link" aria-label="Account or reference">${[['', 'Linked or not'], ['missing', `${e(String(S.bank?.name || 'Our bank'))}, no account or ref yet`], ['linked', 'With an account or ref']].map(([v, l]) => `<option value="${v}" ${f.link === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
               <select data-cf="sort" aria-label="Sort">${[['', 'As uploaded'], ['az', 'Applicant A–Z'], ['za', 'Applicant Z–A'], ['bank', 'Bank, then applicant'], ['due', 'Due date (soonest)'], ['paid', 'Payment date (latest)'], ['amount', 'Amount (largest)']].map(([v, l]) => `<option value="${v}" ${(f.sort || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
               <label class="btn-row" style="gap:5px"><input type="checkbox" id="cbm-ours" ${f.ours ? 'checked' : ''}> ${e(String(S.bank?.name || 'Our bank'))} only</label>
               ${['q', 'bank', 'branch', 'ccy', 'due', 'link', 'letter', 'ours', 'sort'].some(k => f[k]) ? '<button class="btn-sm" id="cbm-reset">Clear filters</button>' : ''}
@@ -412,7 +412,10 @@ const Cbm = {
             ? `<td><span class="btn-row" style="flex-wrap:nowrap;gap:4px"><input data-fx="${L.rows.indexOf(r)}" value="${e(r.fx || '')}" placeholder="Add our ref" style="width:150px;text-transform:uppercase"><button class="btn-sm" data-fx-save="${L.rows.indexOf(r)}">Save</button></span>${(a => a ? `<br><a href="#/app/${a.id}"><small>${e(a.customer?.name || '')}</small></a>` : '')(this.appByRef(r.fx))}</td>`
             : k === 'fx' && r.fx ? `<td>${(a => a ? `<a href="#/app/${a.id}" class="mono">${e(r.fx)}</a>` : `<span class="mono">${e(r.fx)}</span>`)(this.appByRef(r.fx))}</td>`
             : `<td${k === 'm' ? ' class="num"' : ''}>${k === 'm' && typeof r[k] === 'number' ? U.num(r[k]) : e(r[k] ?? '')}</td>`).join('')}</tr>`).join('') || `<tr><td class="empty" colspan="${cols.length}">No entries match.</td></tr>`}</tbody>
-          </table></div>${rows.length > 300 ? `<div class="muted" style="padding:8px 12px">Showing 300 of ${U.num(rows.length, 0)} – search to narrow down.</div>` : ''}</div></div>` : ''}
+          </table></div>${rows.length > 300 ? `<div class="muted" style="padding:8px 12px">Showing 300 of ${U.num(rows.length, 0)}, search to narrow down.</div>` : ''}</div></div>` : ''}
+        ${canUp && S.cbmList?.archive?.length ? `<div class="card" style="margin-top:16px"><div class="card-h"><h2>Archived entries</h2><small>cleared from the list, kept in the system</small></div><div class="card-b tight"><div class="table-wrap"><table><thead><tr><th>Cleared</th><th>By</th><th>Reason</th><th>From file</th><th class="num">Entries</th><th></th></tr></thead><tbody>
+          ${S.cbmList.archive.map(b => `<tr><td class="nowrap">${U.fmtDateTime(b.at)}</td><td>${e(b.byName)}</td><td>${e(b.reason || '')}</td><td>${e(b.fileName || '')}</td><td class="num">${U.num(b.rows.length, 0)}</td>
+            <td><span class="btn-row" style="flex-wrap:nowrap"><button class="btn-sm" data-cba-restore="${e(b.id)}">Restore to list</button>${admin ? `<button class="btn-sm btn-danger" data-cba-delete="${e(b.id)}">Delete</button>` : ''}</span></td></tr>`).join('')}</tbody></table></div></div></div>` : ''}
         ${S.cbmList?.history?.length ? `<div class="card" style="margin-top:16px"><div class="card-h"><h2>Uploads and clearing</h2></div><div class="card-b tight"><div class="table-wrap"><table><thead><tr><th>File</th><th>When</th><th>By</th><th class="num">Added</th><th class="num">Skipped</th><th class="num">On the list after</th></tr></thead><tbody>
           ${S.cbmList.history.map(h => `<tr><td>${e(h.fileName)}</td><td>${U.fmtDateTime(h.uploadedAt)}</td><td>${e(h.uploadedByName)}</td><td class="num">${h.removed ? `<span class="muted">${U.num(h.removed, 0)} removed</span>` : h.added != null ? U.num(h.added, 0) : '—'}</td><td class="num">${h.skipped != null ? U.num(h.skipped, 0) : '—'}</td><td class="num">${U.num(h.rows, 0)}</td></tr>`).join('')}</tbody></table></div></div></div>` : ''}`;
       U.$('#cbm-q')?.addEventListener('input', ev => { f.q = ev.target.value; draw(); const n = U.$('#cbm-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
@@ -423,14 +426,30 @@ const Cbm = {
       U.$('#cbm-ours')?.addEventListener('change', ev => { f.ours = ev.target.checked; draw(); });
       U.$('#cbm-clear')?.addEventListener('click', () => UI.modal({
         title: 'Clear the central bank list',
-        body: `<p style="margin-top:0">All <b>${U.num(L.rows.length, 0)}</b> entries will be removed, including the account numbers and references added to this bank's entries. Matches already on applications stay on them. The upload history is kept.</p><label class="f"><span>Reason <b class="req">*</b></span><input name="reason" placeholder="e.g. superseded by the RBM circular of 30 November"></label>`,
+        body: `<p style="margin-top:0">${admin
+          ? `All <b>${U.num(L.rows.length, 0)}</b> entries will be <b>deleted from the system</b>, including the account numbers and references added to this bank's entries.`
+          : `All <b>${U.num(L.rows.length, 0)}</b> entries will be taken off the list and <b>kept in the archive</b>: applications are no longer checked against them, and an administrator can restore or delete them.`} Matches already on applications stay on them. The upload history is kept.</p><label class="f"><span>Reason <b class="req">*</b></span><input name="reason" placeholder="e.g. superseded by the RBM circular of 30 November"></label>`,
         actions: [{ label: 'Clear list', cls: 'btn-danger', onClick: el => {
           const reason = UI.formData(el).reason.trim();
           if (!reason) { UI.toast('Give the reason for clearing the list.', 'error'); return false; }
           try { this.clear(reason); } catch (err) { UI.error(err); return false; }
-          UI.toast('The central bank list was cleared.', 'ok');
+          UI.toast(admin ? 'The central bank list was cleared and its entries deleted.' : 'The central bank list was cleared. Its entries are kept in the archive.', 'ok');
           this.page(); App.renderChrome();
         } }],
+      }));
+      U.$$('#view [data-cba-restore]').forEach(btn => btn.addEventListener('click', () => {
+        try { const n = this.restoreArchive(btn.dataset.cbaRestore); UI.toast(`${n} archived entr${n === 1 ? 'y' : 'ies'} restored to the list.`, 'ok'); this.page(); App.renderChrome(); } catch (err) { UI.error(err); }
+      }));
+      U.$$('#view [data-cba-delete]').forEach(btn => btn.addEventListener('click', () => {
+        const b = (S.cbmList.archive || []).find(x => x.id === btn.dataset.cbaDelete);
+        UI.modal({ title: 'Delete archived entries',
+          body: `<p style="margin-top:0">The <b>${U.num(b.rows.length, 0)}</b> entries cleared ${U.fmtDateTime(b.at)} by ${e(b.byName)} will be <b>deleted from the system</b>. This cannot be undone.</p><label class="f"><span>Reason <b class="req">*</b></span><input name="reason"></label>`,
+          actions: [{ label: 'Delete', cls: 'btn-danger', onClick: el => {
+            const reason = UI.formData(el).reason.trim();
+            if (!reason) { UI.toast('Give the reason for deleting the entries.', 'error'); return false; }
+            try { this.deleteArchive(b.id, reason); } catch (err) { UI.error(err); return false; }
+            UI.toast('The archived entries were deleted.', 'ok'); this.page();
+          } }] });
       }));
       U.$('#cbm-tpl').addEventListener('click', () => {
         const csv = '\uFEFF' + CBM_FIELDS.filter(([k]) => k !== 's').map(([, , h]) => h).join(',') + '\r\n';
@@ -498,7 +517,7 @@ const Cbm = {
         <div class="table-wrap"><table><thead><tr>${CBM_FIELDS.map(([, l]) => `<th>${e(l)}</th>`).join('')}</tr></thead><tbody>${plan.added.slice(0, 8).map(r => `<tr>${CBM_FIELDS.map(([k]) => `<td><small>${e(r[k] ?? '')}</small></td>`).join('')}</tr>`).join('') || `<tr><td colspan="${CBM_FIELDS.length}" class="empty">Nothing new in this file.</td></tr>`}</tbody></table></div>` };
     };
     UI.modal({
-      title: `Upload central bank list – ${file.name}`, wide: true,
+      title: `Upload central bank list: ${file.name}`, wide: true,
       body: `<p style="margin-top:0">Headings found on row ${det.at + 1}. Check which column holds each item. New entries are added to the list; entries already on it are skipped, and the account numbers and references added to this bank's entries are kept. To start again from an empty list, use <b>Clear list</b> first.</p>
         <div class="grid g3">${CBM_FIELDS.map(([k, l]) => `<label class="f"><span>${e(l)}${k === 'n' ? ' <b class="req">*</b>' : ''}</span><select data-map="${k}"><option value="">— not in the file —</option>
           ${Array.from({ length: width }, (_, ci) => `<option value="${ci}" ${det.map[k] === ci ? 'selected' : ''}>${e(heads[ci] || `Column ${ci + 1}`)}</option>`).join('')}</select></label>`).join('')}</div>
@@ -523,20 +542,20 @@ const Cbm = {
 
   /* The report for the one who uploaded: what was added and what was skipped, and why; downloadable as CSV. */
   showReport(rep) {
-    const e = U.esc, lines = [...rep.added.map(r => ['Added', r]), ...rep.onList.map(r => ['Skipped – already on the list', r]), ...rep.repeated.map(r => ['Skipped – repeated in the file', r])];
+    const e = U.esc, lines = [...rep.added.map(r => ['Added', r]), ...rep.onList.map(r => ['Skipped, already on the list', r]), ...rep.repeated.map(r => ['Skipped, repeated in the file', r])];
     const cols = CBM_FIELDS.filter(([k]) => lines.some(([, r]) => r[k] != null && r[k] !== ''));
     UI.modal({
-      title: `Upload report – ${rep.fileName}`, wide: true, closeLabel: 'Close',
+      title: `Upload report: ${rep.fileName}`, wide: true, closeLabel: 'Close',
       body: `<div class="kpis" style="margin-bottom:12px">
           <div class="kpi green"><div class="v">${U.num(rep.added.length, 0)}</div><div class="l">Added</div></div>
-          <div class="kpi amber"><div class="v">${U.num(rep.onList.length, 0)}</div><div class="l">Skipped – already on the list</div></div>
-          <div class="kpi"><div class="v">${U.num(rep.repeated.length, 0)}</div><div class="l">Skipped – repeated in the file</div></div>
-          <div class="kpi"><div class="v">${U.num(rep.noName, 0)}</div><div class="l">Skipped – no applicant or ID</div></div>
+          <div class="kpi amber"><div class="v">${U.num(rep.onList.length, 0)}</div><div class="l">Skipped, already on the list</div></div>
+          <div class="kpi"><div class="v">${U.num(rep.repeated.length, 0)}</div><div class="l">Skipped, repeated in the file</div></div>
+          <div class="kpi"><div class="v">${U.num(rep.noName, 0)}</div><div class="l">Skipped, no applicant or ID</div></div>
           <div class="kpi violet"><div class="v">${U.num(rep.total, 0)}</div><div class="l">Entries on the list now</div></div></div>
         <p class="muted" style="margin-top:0">Uploaded ${U.fmtDateTime(rep.at)} by ${e(rep.by)}. The report is also in the audit trail.</p>
         <div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Result</th>${cols.map(([, l]) => `<th>${e(l)}</th>`).join('')}</tr></thead>
           <tbody>${lines.slice(0, 300).map(([st, r]) => `<tr><td>${UI.tag(st, st === 'Added' ? 'green' : 'amber')}</td>${cols.map(([k]) => `<td><small>${e(k === 'm' && typeof r[k] === 'number' ? U.num(r[k]) : r[k] ?? '')}</small></td>`).join('')}</tr>`).join('') || '<tr><td class="empty">Nothing to show.</td></tr>'}</tbody></table></div>
-        ${lines.length > 300 ? `<div class="muted" style="margin-top:6px">Showing 300 of ${U.num(lines.length, 0)} – download the report for all.</div>` : ''}`,
+        ${lines.length > 300 ? `<div class="muted" style="margin-top:6px">Showing 300 of ${U.num(lines.length, 0)}, download the report for all.</div>` : ''}`,
       actions: [{ label: '⇩ Download report (CSV)', cls: '', onClick: () => {
         const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const csv = '\uFEFF' + [['RESULT', ...cols.map(([, , h]) => h)].map(q).join(','), ...lines.map(([st, r]) => [st, ...cols.map(([k]) => r[k])].map(q).join(','))].join('\r\n') + '\r\n';
@@ -550,15 +569,56 @@ const Cbm = {
     });
   },
 
-  /* Empties the list (the upload history is kept). Matches already kept on applications stay on them. */
+  /* Empties the active list (the upload history is kept; matches already kept on applications stay on them).
+     An administrator's clear deletes the entries from the system. Anyone else's (Exchange Control, Treasury) moves them
+     to the archive: they are no longer matched, but stay in the system until an administrator deletes them
+     (the server refuses a non-administrator's save that would remove entries). */
   clear(reason) {
     if (!Access.has(Store.user(), 'act.cbmList')) throw new WorkflowError('You cannot change the central bank list.');
-    const S = Store.state, u = Store.user(), prev = S.cbmList;
+    const S = Store.state, u = Store.user(), prev = S.cbmList, admin = u.role === 'ADMIN', at = Store.now().toISOString();
     if (!prev?.rows?.length) throw new WorkflowError('The list is already empty.');
-    const history = [{ fileName: `Cleared – ${reason || 'no reason given'}`, uploadedAt: Store.now().toISOString(), uploadedByName: u.name, rows: 0, removed: prev.rows.length }, ...(prev.history || [])].slice(0, 30);
-    S.cbmList = { rows: [], history, clearedAt: Store.now().toISOString(), clearedBy: u.id, clearedByName: u.name };
+    const n = prev.rows.length;
+    const history = [{ fileName: `${admin ? 'Cleared' : 'Cleared to the archive'}: ${reason || 'no reason given'}`, uploadedAt: at, uploadedByName: u.name, rows: 0, removed: n }, ...(prev.history || [])].slice(0, 30);
+    const archive = [...(prev.archive || [])];
+    if (!admin) archive.unshift({ id: U.uid('cba'), at, by: u.id, byName: u.name, reason: reason || '', fileName: prev.fileName || '', uploadedAt: prev.uploadedAt || null, rows: prev.rows });
+    S.cbmList = { rows: [], history, archive, clearedAt: at, clearedBy: u.id, clearedByName: u.name, clearedToArchive: !admin };
     this.prepared = null;
-    Store.audit('CBM_LIST_CLEARED', null, `Central bank list cleared: ${prev.rows.length} entries removed${reason ? `. Reason: ${reason}` : ''}`);
+    Store.audit(admin ? 'CBM_LIST_CLEARED' : 'CBM_LIST_ARCHIVED', null, admin
+      ? `Central bank list cleared: ${n} entries deleted${reason ? `. Reason: ${reason}` : ''}`
+      : `Central bank list cleared: ${n} entries moved to the archive (kept in the system)${reason ? `. Reason: ${reason}` : ''}`);
+    Store.save();
+  },
+
+  /* Archived entries back on the active list (entries already on it are skipped). */
+  restoreArchive(id) {
+    if (!Access.has(Store.user(), 'act.cbmList')) throw new WorkflowError('You cannot change the central bank list.');
+    const S = Store.state, u = Store.user(), L = S.cbmList || { rows: [] }, b = (L.archive || []).find(x => x.id === id);
+    if (!b) throw new WorkflowError('That archived batch is no longer there.');
+    const have = new Set((L.rows || []).map(r => this.dupKey(r))), back = [];
+    b.rows.forEach(r => { const k = this.dupKey(r); if (!have.has(k)) { have.add(k); back.push(r); } });
+    const at = Store.now().toISOString();
+    L.rows = [...(L.rows || []), ...back];
+    L.archive = L.archive.filter(x => x.id !== id);
+    if (!L.fileName) Object.assign(L, { fileName: b.fileName || 'Restored from the archive', uploadedAt: at, uploadedBy: u.id, uploadedByName: u.name });
+    delete L.clearedAt; delete L.clearedToArchive;
+    L.history = [{ fileName: `Restored from the archive (cleared ${U.fmtDateTime(b.at)} by ${b.byName})`, uploadedAt: at, uploadedByName: u.name, added: back.length, skipped: b.rows.length - back.length, rows: L.rows.length }, ...(L.history || [])].slice(0, 30);
+    S.cbmList = L;
+    this.prepared = null;
+    Store.audit('CBM_ARCHIVE_RESTORED', null, `Central bank list: ${back.length} archived entries restored to the list (${b.rows.length - back.length} already on it), cleared ${U.fmtDateTime(b.at)} by ${b.byName}`);
+    Store.save();
+    return back.length;
+  },
+
+  /* Administrators only: archived entries deleted from the system for good. */
+  deleteArchive(id, reason) {
+    const u = Store.user();
+    if (u.role !== 'ADMIN') throw new WorkflowError('Only an administrator can delete central bank list entries from the system.');
+    const S = Store.state, L = S.cbmList, b = (L?.archive || []).find(x => x.id === id);
+    if (!b) throw new WorkflowError('That archived batch is no longer there.');
+    L.archive = L.archive.filter(x => x.id !== id);
+    L.history = [{ fileName: `Archive deleted: ${reason || 'no reason given'}`, uploadedAt: Store.now().toISOString(), uploadedByName: u.name, rows: (L.rows || []).length, removed: b.rows.length }, ...(L.history || [])].slice(0, 30);
+    this.prepared = null;
+    Store.audit('CBM_ARCHIVE_DELETED', null, `Central bank list: ${b.rows.length} archived entries deleted from the system (cleared ${U.fmtDateTime(b.at)} by ${b.byName})${reason ? `. Reason: ${reason}` : ''}`);
     Store.save();
   },
 
@@ -598,9 +658,9 @@ const Cbm = {
     try { stored = await Form.storeFile(file, 'CBM_LIST'); } catch (err) { UI.toast(`The list is saved, but the original file could not be kept: ${err.message}`, 'error'); }
     const rows = [...(prev?.rows || []), ...plan.added];   // entries already on the list keep their account numbers
     const entry = { fileName: file.name, uploadedAt: at, uploadedByName: u.name, rows: rows.length, added: plan.added.length, skipped: plan.onList.length + plan.repeated.length + noName };
-    S.cbmList = { fileName: file.name, uploadedAt: at, uploadedBy: u.id, uploadedByName: u.name, note, file: stored, rows, history: [entry, ...(prev?.history || [])].slice(0, 30) };
+    S.cbmList = { fileName: file.name, uploadedAt: at, uploadedBy: u.id, uploadedByName: u.name, note, file: stored, rows, history: [entry, ...(prev?.history || [])].slice(0, 30), archive: prev?.archive || [] };
     this.prepared = null;
-    Store.audit('CBM_LIST_UPLOADED', null, `Central bank list uploaded: ${file.name} – ${plan.added.length} added, ${plan.onList.length} already on the list, ${plan.repeated.length} repeated in the file, ${noName} without an applicant or ID; ${rows.length} entries on the list`);
+    Store.audit('CBM_LIST_UPLOADED', null, `Central bank list uploaded: ${file.name}: ${plan.added.length} added, ${plan.onList.length} already on the list, ${plan.repeated.length} repeated in the file, ${noName} without an applicant or ID; ${rows.length} entries on the list`);
     Store.save();
     return Object.assign({ fileName: file.name, at, by: u.name, noName, total: rows.length }, plan);
   },
@@ -626,14 +686,14 @@ const Cbm = {
     U.$('#cbm-body').innerHTML = `<div class="alert ${open ? 'error' : 'ok'}" style="margin-bottom:10px"><div>${open ? '<b>Possible unreconciled item at another bank.</b> The client matches the central bank list. Resolve each match below to submit the application.' : 'Every match has been resolved. The flag stays on the application to the end.'}</div></div>
       ${flags.map(f => {
         const r = f.resolution, sameId = f.reasons.some(x => /ID number|account|application/.test(x)), docs = (r?.docIds || []).map(id => app.documents.find(d => d.id === id)).filter(Boolean);
-        return `<div class="doc-slot ${this.resolved(app, f) ? '' : 'missing'}" style="margin-bottom:8px"><div><b>${e(f.row.n || '—')}</b> <small>${e(f.reasons.join(' · '))}</small></div>
+        return `<div class="doc-slot ${this.resolved(app, f) ? '' : 'missing'}" style="margin-bottom:8px"><div><b>${e(f.row.n || '—')}</b> <small>${e(f.reasons.join(', '))}</small></div>
           <small>${e(this.details(f.row))}</small>
-          ${r ? `<div style="margin-top:6px">${UI.tag(r.kind === 'CLEARED' ? 'Other bank confirmed reconciled' : 'Client ID is different', this.resolved(app, f) ? 'green' : 'amber')} <small>${e(r.name)} · ${U.fmtDateTime(r.at)}</small>
+          ${r ? `<div style="margin-top:6px">${UI.tag(r.kind === 'CLEARED' ? 'Other bank confirmed reconciled' : 'Client ID is different', this.resolved(app, f) ? 'green' : 'amber')} <small>${e(r.name)}, ${U.fmtDateTime(r.at)}</small>
               ${docs.map(d => `<div class="file"><span>📄</span><span class="name">${e(d.name)}</span>${DocView.buttons(d)}</div>`).join('')}${r.kind === 'CLEARED' && !docs.length ? '<div class="alert warn" style="margin-top:4px">Upload the other bank\'s email or clearance letter.</div>' : ''}
               ${editable ? `<button type="button" class="btn-sm" data-cbm-undo="${f.k}" style="margin-top:4px">Undo</button>` : ''}</div>`
             : editable ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
-              <label class="btn-row" style="gap:6px;align-items:flex-start${sameId ? ';opacity:.55' : ''}"><input type="checkbox" data-cbm-id="${f.k}" ${sameId ? 'disabled' : ''}> <span>I have checked the client's ID document: <b>the client's ID is different</b> from this entry${sameId ? ' <small>(not possible – the ID, account or application is the same)</small>' : ''}</span></label>
-              <label class="btn btn-sm upload-btn" style="justify-content:center">⇪ Other bank confirmed reconciled – upload its email or letter<input type="file" data-cbm-clear="${f.k}" accept=".pdf,image/*,.msg,.eml,.doc,.docx,.txt"></label></div>` : ''}
+              <label class="btn-row" style="gap:6px;align-items:flex-start${sameId ? ';opacity:.55' : ''}"><input type="checkbox" data-cbm-id="${f.k}" ${sameId ? 'disabled' : ''}> <span>I have checked the client's ID document: <b>the client's ID is different</b> from this entry${sameId ? ' <small>(not possible, the ID, account or application is the same)</small>' : ''}</span></label>
+              <label class="btn btn-sm upload-btn" style="justify-content:center">⇪ Other bank confirmed reconciled, upload its email or letter<input type="file" data-cbm-clear="${f.k}" accept=".pdf,image/*,.msg,.eml,.doc,.docx,.txt"></label></div>` : ''}
         </div>`;
       }).join('')}`;
     DocView.bind(U.$('#cbm-body'), app.documents);
@@ -661,10 +721,10 @@ const Cbm = {
     const flags = this.flags(app);
     if (!flags.length) return '';
     const e = U.esc, open = flags.filter(f => !this.resolved(app, f));
-    return `<div class="card" id="cbm-flag" style="border-color:${open.length ? 'var(--red-line, #f6c3c8)' : 'var(--amber-line, #f3d9a4)'}"><div class="card-h" style="background:var(--${open.length ? 'red' : 'amber'}-50)"><h2>Central bank list – possible unreconciled item at another bank</h2>${UI.tag(open.length ? `${open.length} not resolved` : 'Resolved', open.length ? 'red' : 'amber')}</div><div class="card-b">
+    return `<div class="card" id="cbm-flag" style="border-color:${open.length ? 'var(--red-line, #f6c3c8)' : 'var(--amber-line, #f3d9a4)'}"><div class="card-h" style="background:var(--${open.length ? 'red' : 'amber'}-50)"><h2>Central bank list, possible unreconciled item at another bank</h2>${UI.tag(open.length ? `${open.length} not resolved` : 'Resolved', open.length ? 'red' : 'amber')}</div><div class="card-b">
       ${flags.map(f => { const r = f.resolution, docs = (r?.docIds || []).map(id => (app.documents || []).find(d => d.id === id)).filter(Boolean);
-        return `<div style="margin-bottom:10px"><b>${e(f.row.n || '—')}</b> <small>${e(f.reasons.join(' · '))}</small><br><small>${e(this.details(f.row))}</small>
-          <div>${r ? `${UI.tag(r.kind === 'CLEARED' ? 'Other bank confirmed reconciled' : 'Client ID is different', this.resolved(app, f) ? 'green' : 'amber')} <small>by ${e(r.name)}, ${U.fmtDateTime(r.at)}</small>${docs.map(d => `<div class="file"><span>📄</span><span class="name">${e(d.name)}</span>${DocView.buttons(d)}</div>`).join('')}` : UI.tag('Not resolved – edit the application to resolve it', 'red')}</div></div>`; }).join('')}
+        return `<div style="margin-bottom:10px"><b>${e(f.row.n || '—')}</b> <small>${e(f.reasons.join(', '))}</small><br><small>${e(this.details(f.row))}</small>
+          <div>${r ? `${UI.tag(r.kind === 'CLEARED' ? 'Other bank confirmed reconciled' : 'Client ID is different', this.resolved(app, f) ? 'green' : 'amber')} <small>by ${e(r.name)}, ${U.fmtDateTime(r.at)}</small>${docs.map(d => `<div class="file"><span>📄</span><span class="name">${e(d.name)}</span>${DocView.buttons(d)}</div>`).join('')}` : UI.tag('Not resolved, edit the application to resolve it', 'red')}</div></div>`; }).join('')}
       </div></div>`;
   },
 };
@@ -677,7 +737,7 @@ const Cbm = {
   Rules.validate = function (app, today) {
     const v = baseValidate(app, today);
     if (['DRAFT', 'RETURNED', 'PENDING_AUTH'].includes(app.status || 'DRAFT') || !app.status) {
-      Cbm.unresolved(app).forEach(f => v.errors.push({ field: 'customer.name', msg: `Central bank list: ${f.reasons.join(' and ')} – ${Cbm.describe(f.row)}. Resolve it in "Central bank list" (client ID is different, or the other bank's clearance uploaded) to submit.` }));
+      Cbm.unresolved(app).forEach(f => v.errors.push({ field: 'customer.name', msg: `Central bank list: ${f.reasons.join(' and ')}: ${Cbm.describe(f.row)}. Resolve it in "Central bank list" (client ID is different, or the other bank's clearance uploaded) to submit.` }));
     }
     return v;
   };
@@ -723,5 +783,5 @@ const Cbm = {
   };
 
   const baseLabel = Views.actionLabel.bind(Views);
-  Views.actionLabel = x => ({ CBM_LIST_UPLOADED: 'Central bank list uploaded', CBM_LIST_ACCOUNT: 'Central bank list – account number or reference added', CBM_LIST_CLEARED: 'Central bank list cleared' })[x] || baseLabel(x);
+  Views.actionLabel = x => ({ CBM_LIST_UPLOADED: 'Central bank list uploaded', CBM_LIST_ACCOUNT: 'Central bank list, account number or reference added', CBM_LIST_CLEARED: 'Central bank list cleared (entries deleted)', CBM_LIST_ARCHIVED: 'Central bank list cleared (entries archived)', CBM_ARCHIVE_RESTORED: 'Central bank list, archived entries restored', CBM_ARCHIVE_DELETED: 'Central bank list, archived entries deleted' })[x] || baseLabel(x);
 })();

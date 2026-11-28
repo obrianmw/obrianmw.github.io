@@ -277,11 +277,11 @@ const Periods = {
     const ccys = [...new Set([...Object.keys(s.money), ...Object.keys(s.positions.awaitingFunding), ...Object.keys(s.positions.fundedUnpaid), ...Object.keys(s.positions.unallocated)])].sort();
     const act = [['SUBMITTED', 'Submitted'], ['AUTHORISED', 'Authorised'], ['RETURNED', 'Returned to inputter'], ['REJECTED', 'Rejected'], ['REJECTED_AT_INPUT', 'Rejected at input'],
       ['ALLOCATED', 'Allocations'], ['FUNDING_CONFIRMED', 'Funding confirmed'], ['ALLOCATION_FORFEITED', 'Allocations forfeited'], ['EC_RECOMMENDATION', 'EC recommendations'],
-      ['ASSIGNED', 'Assigned'], ['PAYMENT_RECORDED', 'Payments recorded'], ['RECONCILED', 'Reconciled'], ['EXPIRED', 'Closed – not allocated'], ['CREATED', 'Captured']];
+      ['ASSIGNED', 'Assigned'], ['PAYMENT_RECORDED', 'Payments recorded'], ['RECONCILED', 'Reconciled'], ['EXPIRED', 'Closed, not allocated'], ['CREATED', 'Captured']];
     const sections = [
       { heading: 'Summary', columns: [{ label: 'Item' }, { label: 'Value' }], rows: [
-        ['Period', `${PERIOD_KINDS[rec.kind]} – ${this.label(rec)}${interim ? ' (interim, not closed)' : ''}`],
-        ['Activity covered', `${U.fmtDateTime(s.from)} – ${U.fmtDateTime(s.to)}`],
+        ['Period', `${PERIOD_KINDS[rec.kind]}: ${this.label(rec)}${interim ? ' (interim, not closed)' : ''}`],
+        ['Activity covered', `${U.fmtDateTime(s.from)} to ${U.fmtDateTime(s.to)}`],
         ...(interim ? [] : [['Status', rec.status === 'REOPENED' ? `Reopened ${U.fmtDateTime(rec.reopenedAt)} by ${rec.reopenedBy}: ${rec.reopenReason}` : (rec.warnings?.length ? 'Closed with warnings' : 'Closed')],
           ['Run by', `${rec.runByName} on ${U.fmtDateTime(rec.runAt)}`], ['Version', String(rec.version)]]),
         ['Positions as at', U.fmtDateTime(rec.runAt || s.to) + (rec.catchUp ? ' (catch-up day: positions as at the run)' : '')],
@@ -293,7 +293,7 @@ const Periods = {
         rows: Object.entries(s.money).sort().map(([c, r]) => [c, r.allocated, r.allocMWK, r.forfeited, r.paid, r.paidMWK, r.paidUSD]) },
       { heading: 'Transactions finished', columns: [{ label: 'Outcome' }, { label: 'Count', num: 0 }],
         rows: Object.entries(Reports.OUTCOMES).map(([k, o]) => [o.label, s.finished[k] || 0]) },
-      { heading: 'Positions at close – applications by status', columns: [{ label: 'Status' }, { label: 'Count', num: 0 }],
+      { heading: 'Positions at close, applications by status', columns: [{ label: 'Status' }, { label: 'Count', num: 0 }],
         rows: Object.entries(s.positions.byStatus).map(([k, v]) => [STATUS[k]?.label || k, v]) },
       { heading: 'Outstanding by currency', columns: [{ label: 'Currency' }, { label: 'Awaiting funding', num: 2 }, { label: 'Funded, not paid', num: 2 }, { label: 'Not yet allocated', num: 2 }],
         rows: ccys.filter(c => s.positions.awaitingFunding[c] || s.positions.fundedUnpaid[c] || s.positions.unallocated[c]).map(c => [c, s.positions.awaitingFunding[c] || 0, s.positions.fundedUnpaid[c] || 0, s.positions.unallocated[c] || 0]) },
@@ -308,7 +308,7 @@ const Periods = {
       rows: rec.backup.results?.length ? rec.backup.results.map(r => [r.target, r.ok ? 'OK' : 'FAILED', r.message || r.file || '']) : [['Backup', rec.backup.ok ? 'OK' : 'FAILED', rec.backup.error || rec.backup.file || '']] });
     if (rec.kind === 'EOY') sections.push({ heading: 'Open items carried into the new year', columns: [{ label: 'Reference' }, { label: 'Customer' }, { label: 'Branch' }, { label: 'Status' }, { label: 'Currency' }, { label: 'Amount', num: 2 }],
       rows: s.openItems.map(o => [o.ref, o.customer, name(o.branch), STATUS[o.status]?.label || o.status, o.currency, o.amount]) });
-    return { title: `${PERIOD_KINDS[rec.kind]} report – ${this.label(rec)}`, subtitle: interim ? 'Interim report – period not closed' : `Closed ${U.fmtDateTime(rec.runAt)} by ${rec.runByName}`,
+    return { title: `${PERIOD_KINDS[rec.kind]} report: ${this.label(rec)}`, subtitle: interim ? 'Interim report, period not closed' : `Closed ${U.fmtDateTime(rec.runAt)} by ${rec.runByName}`,
       filename: `${rec.kind}_${rec.key}${rec.version > 1 ? `_v${rec.version}` : ''}${interim ? '_interim' : ''}`, sections };
   },
 
@@ -350,8 +350,8 @@ const Periods = {
       <div class="kpi ${eod ? 'green' : 'amber'}"><div class="v">${eod ? 'Closed' : 'Open'}</div><div class="l">Today (${U.fmtDate(t)})</div></div>
       <div class="kpi ${missed ? 'red' : ''}"><div class="v">${missed}</div><div class="l">Missed business days</div></div>
       <div class="kpi"><div class="v" style="font-size:18px">${lastE ? U.fmtDate(lastE.key) : '–'}</div><div class="l">Last end of day</div></div>
-      <div class="kpi"><div class="v" style="font-size:18px">${lastM ? this.monthName(lastM.key) : '–'}</div><div class="l">Last end of month${lastY ? ` · last year end ${lastY.key}` : ''}</div></div>
-      <div class="kpi ${lb && !lb.ok ? 'red' : lb ? 'green' : ''}"><div class="v" style="font-size:18px">${lb ? U.fmtDateTime(lb.at) : 'None yet'}</div><div class="l">Last backup${lb ? (lb.ok ? ' – OK' : ' – problem') : ''}</div></div>
+      <div class="kpi"><div class="v" style="font-size:18px">${lastM ? this.monthName(lastM.key) : '–'}</div><div class="l">Last end of month${lastY ? `, last year end ${lastY.key}` : ''}</div></div>
+      <div class="kpi ${lb && !lb.ok ? 'red' : lb ? 'green' : ''}"><div class="v" style="font-size:18px">${lb ? U.fmtDateTime(lb.at) : 'None yet'}</div><div class="l">Last backup${lb ? (lb.ok ? ': OK' : ', problem') : ''}</div></div>
     </div>`;
   },
 
@@ -437,10 +437,10 @@ const Periods = {
     const c = this.cfg();
     U.$('#eod').innerHTML = `<div class="card"><div class="card-h"><h2>End-of-period settings</h2></div><div class="card-b">
       <label class="btn-row"><input type="checkbox" id="es-weekends" ${c.closeWeekends ? 'checked' : ''}> Weekends are business days (close them too)</label>
-      <label class="f" style="margin-top:10px"><span>Public holidays – one per line as YYYY-MM-DD, optionally followed by a name</span><textarea id="es-hol" rows="6" placeholder="2026-12-25 Christmas Day">${U.esc(c.holidays.join('\n'))}</textarea>
+      <label class="f" style="margin-top:10px"><span>Public holidays, one per line as YYYY-MM-DD, optionally followed by a name</span><textarea id="es-hol" rows="6" placeholder="2026-12-25 Christmas Day">${U.esc(c.holidays.join('\n'))}</textarea>
         <div class="hint">Holidays are not business days: they are not expected to be closed and are skipped when finding the last business day of a month or year.</div></label>
       <label class="f" style="margin-top:10px;max-width:520px"><span>Work after end of day</span><select id="es-after">
-        <option value="allow" ${c.afterEod === 'allow' ? 'selected' : ''}>Allow – it counts towards the next day's figures</option>
+        <option value="allow" ${c.afterEod === 'allow' ? 'selected' : ''}>Allow, it counts towards the next day's figures</option>
         <option value="block" ${c.afterEod === 'block' ? 'selected' : ''}>Block workflow actions until the next business day (reopen the day to work)</option></select></label>
       <label class="btn-row" style="margin-top:10px"><input type="checkbox" id="es-remind" ${c.remind ? 'checked' : ''}> Show a reminder in the menu when business days were not closed</label>
       <div style="margin-top:10px"><b>Back up automatically after:</b> ${Object.entries(PERIOD_KINDS).map(([k, l]) => `<label class="btn-row" style="display:inline-flex;margin-right:12px"><input type="checkbox" data-bon="${k}" ${c.backupOn.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
@@ -593,8 +593,8 @@ const Backups = {
     const kinds = ['EOD', 'EOM', 'EOY', 'MANUAL'];
     root.innerHTML = `
       <div class="alert info" style="margin-bottom:12px"><div>A backup is one file with all data and uploaded documents. Save it to as many places as you like:
-        <ul><li><b>Download</b> – the browser asks where to save (another drive, USB stick, network folder);</li>
-        <li><b>Folder</b> – written automatically to a folder you choose once: another drive, an external or USB drive (offline), a mapped network share, or a OneDrive / Google Drive / Dropbox folder (online, synced by that app).</li></ul>
+        <ul><li><b>Download</b>, the browser asks where to save (another drive, USB stick, network folder);</li>
+        <li><b>Folder</b>, written automatically to a folder you choose once: another drive, an external or USB drive (offline), a mapped network share, or a OneDrive / Google Drive / Dropbox folder (online, synced by that app).</li></ul>
         ${this.folderSupported() ? '' : '<b>This browser cannot write to folders directly; use Chrome or Edge for folder destinations, or Download.</b>'}</div></div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Destinations</h2>${this.folderSupported() ? '<button class="btn-sm" id="bk-add">+ Add folder…</button>' : ''}</div><div class="card-b tight"><div class="table-wrap"><table>
         <thead><tr><th>Destination</th><th>Encrypt</th><th>Keep</th>${kinds.map(k => `<th class="c">${k === 'MANUAL' ? 'Manual' : k}</th>`).join('')}<th>On</th><th></th></tr></thead>
@@ -606,7 +606,7 @@ const Backups = {
           <td class="nowrap">${d.type === 'folder' ? `<button class="btn-sm" data-reconnect="${i}">Reconnect</button> <button class="btn-sm btn-danger" data-del="${i}">✕</button>` : ''}</td></tr>`).join('')}</tbody>
       </table></div></div></div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Back up now</h2></div><div class="card-b">
-        <label class="f" style="max-width:360px"><span>Passphrase (needed if a destination is encrypted – keep it safe, it cannot be recovered)</span><input type="password" id="bk-pass" autocomplete="new-password"></label>
+        <label class="f" style="max-width:360px"><span>Passphrase (needed if a destination is encrypted, keep it safe, it cannot be recovered)</span><input type="password" id="bk-pass" autocomplete="new-password"></label>
         <div class="btn-row" style="margin-top:10px"><button class="btn-primary" id="bk-now">Back up now</button></div><div id="bk-out" class="muted" style="margin-top:8px"></div></div></div>
       ${admin ? `<div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Restore</h2></div><div class="card-b">
         <p style="margin-top:0">Replaces <b>all</b> data in this browser with a backup file (encrypted files ask for the passphrase). Take a backup first.</p>
@@ -656,7 +656,7 @@ const Backups = {
       const out = root.querySelector('#bk-out'); out.textContent = 'Backing up…';
       try {
         const r = await this.browserRun('Manual backup', 'MANUAL', root.querySelector('#bk-pass').value, prep);
-        UI.toast(r.ok ? 'Backup complete.' : 'Backup finished with problems – see the log.', r.ok ? 'ok' : 'error');
+        UI.toast(r.ok ? 'Backup complete.' : 'Backup finished with problems, see the log.', r.ok ? 'ok' : 'error');
       } catch (e) { UI.error(e); }
       this.renderBrowser(root);
     });
@@ -717,7 +717,7 @@ const Backups = {
     } catch (e) { UI.error(e); return; }
     this.serverLast = log.entries[0] || null;
     const kinds = ['EOD', 'EOM', 'EOY', 'DAILY', 'MANUAL'];
-    const T = { folder: 'Folder (this machine, another drive, USB / external drive, mapped or UNC network share \\\\server\\share)', webdav: 'Online – HTTPS / WebDAV upload (e.g. Nextcloud, SharePoint, a backup service URL)' };
+    const T = { folder: 'Folder (this machine, another drive, USB / external drive, mapped or UNC network share \\\\server\\share)', webdav: 'Online: HTTPS / WebDAV upload (e.g. Nextcloud, SharePoint, a backup service URL)' };
     root.innerHTML = `
       <div class="alert info" style="margin-bottom:12px"><div>The server backs up the whole database (including uploaded documents) to <span class="mono">data\\backups</span> and copies it to every destination below.
         Copies are checked after writing. Destinations that fail are reported without stopping the others.</div></div>
@@ -725,7 +725,7 @@ const Backups = {
         <thead><tr><th>Destination</th><th>Where</th><th>Encrypt</th><th>Keep</th><th>When</th><th>On</th><th></th></tr></thead>
         <tbody>${cfg.targets.map((t, i) => `<tr><td><b>${U.esc(t.name)}</b><br><small>${t.type === 'webdav' ? 'Online (HTTPS)' : 'Folder'}</small></td><td class="mono" style="word-break:break-all">${U.esc(t.type === 'webdav' ? t.url : t.path)}</td>
           <td>${t.encrypt ? 'Yes' : 'No'}</td><td>${t.type === 'folder' ? (t.keep || 'All') : '–'}</td><td>${(t.on || []).join(', ')}</td><td>${t.enabled !== false ? UI.tag('On', 'green') : UI.tag('Off', 'grey')}</td>
-          <td class="nowrap"><button class="btn-sm" data-edit="${i}">Edit</button> <button class="btn-sm" data-test="${i}">Test</button> <button class="btn-sm btn-danger" data-del="${i}">✕</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">No destinations yet – backups stay in data\\backups on the server only.</td></tr>'}</tbody>
+          <td class="nowrap"><button class="btn-sm" data-edit="${i}">Edit</button> <button class="btn-sm" data-test="${i}">Test</button> <button class="btn-sm btn-danger" data-del="${i}">✕</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">No destinations yet, backups stay in data\\backups on the server only.</td></tr>'}</tbody>
       </table></div></div></div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Schedule and options</h2></div><div class="card-b grid g3">
         <label class="btn-row"><input type="checkbox" id="sb-auto" ${cfg.autoDaily ? 'checked' : ''}> Automatic daily backup (even if nobody is signed in)</label>
@@ -744,7 +744,7 @@ const Backups = {
       <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Backup log</h2></div><div class="card-b tight"><div class="table-wrap"><table><thead><tr><th>When</th><th>Reason</th><th>Result</th><th>Details</th></tr></thead><tbody>
         ${log.entries.slice(0, 40).map(e => `<tr><td class="nowrap">${U.fmtDateTime(e.at)}</td><td>${U.esc(e.reason)}<br><small>${U.esc(e.by || '')}</small></td><td>${e.ok ? UI.tag('OK', 'green') : UI.tag('Problem', 'red')}</td><td><div class="mono">${U.esc(e.file || '')}</div>${(e.results || []).map(r => `<div>${r.ok ? '✓' : '✕'} ${U.esc(r.target)}: ${U.esc(r.message || '')}</div>`).join('')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No backups yet.</td></tr>'}
       </tbody></table></div></div></div>
-      <div class="card"><div class="card-h"><h2>Backups on the server · restore</h2></div><div class="card-b">
+      <div class="card"><div class="card-h"><h2>Backups on the server, restore</h2></div><div class="card-b">
         ${log.engine === 'python' ? `<p style="margin-top:0">To restore: stop the server (root password), then from the server's folder run
         <span class="mono">python tools\\backup_tool.py restore data\\backups\\&lt;backup&gt;.zip</span> and start the server. The current database is kept aside first.
         Encrypted copies (<span class="mono">.enc</span>) are decrypted first with <span class="mono">python tools\\backup_tool.py decrypt &lt;file.enc&gt; &lt;out.zip&gt;</span>.</p>
@@ -807,7 +807,7 @@ const Backups = {
     root.querySelector('#sb-save').addEventListener('click', async () => { try { await save(); UI.toast('Saved.', 'ok'); this.renderServer(root); } catch (e) { UI.error(e); } });
     root.querySelector('#sb-now').addEventListener('click', async () => {
       const out = root.querySelector('#sb-out'); out.textContent = 'Backing up… (large databases and online destinations can take a few minutes)';
-      try { const r = await this.run('Manual backup', 'MANUAL'); UI.toast(r.ok ? 'Backup complete.' : 'Backup finished with problems – see the log.', r.ok ? 'ok' : 'error'); } catch (e) { UI.error(e); }
+      try { const r = await this.run('Manual backup', 'MANUAL'); UI.toast(r.ok ? 'Backup complete.' : 'Backup finished with problems, see the log.', r.ok ? 'ok' : 'error'); } catch (e) { UI.error(e); }
       this.renderServer(root);
     });
     root.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', async () => {

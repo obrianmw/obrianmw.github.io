@@ -66,7 +66,7 @@ const FileScan = {
     const ext = parts.pop();
     const hidden = parts.slice(1).find(p => this.DANGEROUS.has(p));
     if (hidden) return `the file name hides a program type (.${hidden})`;
-    if (!this.ALLOWED.includes(ext)) return `.${ext} files are not accepted – only PDF, images (PNG, JPG, GIF, WEBP, BMP), Word, Excel, CSV and text`;
+    if (!this.ALLOWED.includes(ext)) return `.${ext} files are not accepted, only PDF, images (PNG, JPG, GIF, WEBP, BMP), Word, Excel, CSV and text`;
     if (!file.size) return 'the file is empty';
     const b = new Uint8Array(await file.arrayBuffer());
     const s = this.latin1(b);

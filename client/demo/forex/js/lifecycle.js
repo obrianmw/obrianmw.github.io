@@ -2,23 +2,23 @@
 
 /* Closing an application at the client's request, payment reversals and change of supplier.
 
-   Close at the client's request – whenever the application is still open (pending authorisation, awaiting or partly
+   Close at the client's request, whenever the application is still open (pending authorisation, awaiting or partly
    allocated, allocated, funded, partly paid or reversed), as advised by the client:
-     · allocations still awaiting funding are cancelled (back to Treasury);
-     · funded money not yet paid out is released, to be refunded to the client's account;
-     · nothing paid → "Closed – at client's request"; something paid → "Closed – paid" (closed short);
-     · client, inputter and branch are told (and Treasury when allocations were cancelled or released).
-   Reversal – Exchange Control marks a payment as reversed (e.g. returned by the correspondent or the supplier's bank)
+    , allocations still awaiting funding are cancelled (back to Treasury);
+    , funded money not yet paid out is released, to be refunded to the client's account;
+    , nothing paid → "Closed, at client's request"; something paid → "Closed, paid" (closed short);
+    , client, inputter and branch are told (and Treasury when allocations were cancelled or released).
+   Reversal: Exchange Control marks a payment as reversed (e.g. returned by the correspondent or the supplier's bank)
    with a comment for the client, inputter, authoriser and branch. The record re-opens as "Payment reversed": the
    money is back on the allocation, so it can be paid again (to the same or a new supplier), or the application can
    be closed at the client's request and the money refunded. An advance payment's pending reconciliation is lifted
    until it is paid again; a reconciled one cannot be reversed.
-   Change of supplier – after a reversal the inputter can propose a new beneficiary (and invoice); an authoriser of the
+   Change of supplier, after a reversal the inputter can propose a new beneficiary (and invoice); an authoriser of the
    branch (not the requester) approves or rejects it. The client is told when it is approved. */
 
 Object.assign(STATUS, {
-  REVERSED: { label: 'Payment reversed – action needed', tone: 'red' },
-  CANCELLED: { label: "Closed – at client's request", tone: 'grey' },
+  REVERSED: { label: 'Payment reversed, action needed', tone: 'red' },
+  CANCELLED: { label: "Closed, at client's request", tone: 'grey' },
 });
 ACTIVE_POST_AUTH.push('REVERSED');
 
@@ -40,26 +40,26 @@ Object.assign(DEFAULT_TEMPLATES, {
   },
   PAYMENT_REVERSED_CLIENT: {
     name: 'Payment reversed', audience: 'Client', trigger: 'Exchange Control reverses a payment',
-    subject: 'Payment reversed – {{ref}}',
+    subject: 'Payment reversed: {{ref}}',
     body: 'Dear {{customerName}},\n\nThe payment of {{reversedAmount}} (reference {{reversedReference}}) on your application {{ref}} to {{beneficiaryName}} has been reversed.\n\n{{comment}}\n\nThe funds are held for this application. Please contact {{branchName}} to advise whether we should pay again (to the same or a different supplier) or close the application and refund your account.\n\nYours faithfully,\n{{bankName}}',
   },
   PAYMENT_REVERSED_INTERNAL: {
     name: 'Payment reversed (staff)', audience: 'Staff', trigger: 'Exchange Control reverses a payment (to the inputter, authoriser and branch)',
     subject: '[Forex] Payment on {{ref}} reversed',
-    body: 'The payment of {{reversedAmount}} (reference {{reversedReference}}) on {{ref}} ({{customerName}}) was reversed by Exchange Control ({{actor}}).\n\n{{comment}}\n\nThe record is open again: obtain the client\'s instructions – pay again (same or new supplier, via "Change supplier") or close at the client\'s request and refund.\n\nForex Application System',
+    body: 'The payment of {{reversedAmount}} (reference {{reversedReference}}) on {{ref}} ({{customerName}}) was reversed by Exchange Control ({{actor}}).\n\n{{comment}}\n\nThe record is open again: obtain the client\'s instructions, pay again (same or new supplier, via "Change supplier") or close at the client\'s request and refund.\n\nForex Application System',
   },
   BENEFICIARY_CHANGE_INTERNAL: {
-    name: 'Change of supplier – to approve', audience: 'Staff', trigger: 'Inputter requests a change of supplier after a reversal (to the branch authorisers)',
+    name: 'Change of supplier, to approve', audience: 'Staff', trigger: 'Inputter requests a change of supplier after a reversal (to the branch authorisers)',
     subject: '[Forex] Change of supplier on {{ref}} to approve',
     body: '{{actor}} asks to change the supplier on {{ref}} ({{customerName}}) from {{oldBeneficiary}} to {{newBeneficiary}}.\n\nReason: {{reason}}\n\nPlease approve or reject it on the application.\n\nForex Application System',
   },
   BENEFICIARY_CHANGED_CLIENT: {
-    name: 'Change of supplier – confirmed', audience: 'Client', trigger: 'Authoriser approves a change of supplier',
-    subject: 'Change of supplier confirmed – {{ref}}',
+    name: 'Change of supplier, confirmed', audience: 'Client', trigger: 'Authoriser approves a change of supplier',
+    subject: 'Change of supplier confirmed: {{ref}}',
     body: 'Dear {{customerName}},\n\nAs you instructed, the payment on application {{ref}} ({{currency}} {{amount}}) will now be made to {{newBeneficiary}} instead of {{oldBeneficiary}}. We will advise you once it has been processed.\n\nYours faithfully,\n{{bankName}}',
   },
   BENEFICIARY_CHANGED_INTERNAL: {
-    name: 'Change of supplier – approved / rejected (staff)', audience: 'Staff', trigger: 'Authoriser decides on a change of supplier',
+    name: 'Change of supplier, approved / rejected (staff)', audience: 'Staff', trigger: 'Authoriser decides on a change of supplier',
     subject: '[Forex] Change of supplier on {{ref}} {{decision}}',
     body: 'The change of supplier on {{ref}} ({{customerName}}) from {{oldBeneficiary}} to {{newBeneficiary}} was {{decision}} by {{actor}}.\n\n{{comment}}\n\nForex Application System',
   },
@@ -113,7 +113,7 @@ const Lifecycle = {
     Engine.touch(app);
     Engine.addComment(app, "Closed at client's request", reason);
     const refundText = refund > 0 ? `${app.currency} ${U.num(refund)} (≈ MWK ${U.num(refundMWK)}) funded but not paid out will be refunded to account ${app.customer.account}.` : '';
-    Store.audit('CLIENT_CLOSED', app, `Closed at the client's request from "${STATUS[prev]?.label || prev}"${paid > 0 ? ` – ${app.currency} ${U.num(paid)} already paid, balance cancelled` : ''}${cancelled ? `; allocation of ${app.currency} ${U.num(cancelled)} cancelled` : ''}${refund ? `; ${app.currency} ${U.num(refund)} to refund` : ''}: ${reason}`);
+    Store.audit('CLIENT_CLOSED', app, `Closed at the client's request from "${STATUS[prev]?.label || prev}"${paid > 0 ? `: ${app.currency} ${U.num(paid)} already paid, balance cancelled` : ''}${cancelled ? `; allocation of ${app.currency} ${U.num(cancelled)} cancelled` : ''}${refund ? `; ${app.currency} ${U.num(refund)} to refund` : ''}: ${reason}`);
     const vars = { comment: clientMessage || '', reason, refundText, actor: this.actor() };
     Engine.notify('CLIENT_CLOSED_CLIENT', app, ['client'], vars);
     Engine.notify('CLIENT_CLOSED_INTERNAL', app, ['inputter', 'branch', ...(cancelled || refund ? [{ role: 'TREASURY' }] : [])], vars);
@@ -215,11 +215,11 @@ const Lifecycle = {
     const e = U.esc, out = [];
     if (app.status === 'REVERSED') {
       const r = (app.reversals || []).slice(-1)[0];
-      out.push(`<div class="alert error"><div><b>Payment reversed</b>${r ? ` ${U.fmtDateTime(r.at)} by ${e(UI.userName(r.by))}: ${e(r.reason)}` : ''}<br><small>Next: get the client's instructions – <b>pay again</b> (same supplier, or a new one through <b>Change supplier</b>, approved by an authoriser), or <b>close at the client's request</b> and refund.</small></div></div>`);
+      out.push(`<div class="alert error"><div><b>Payment reversed</b>${r ? ` ${U.fmtDateTime(r.at)} by ${e(UI.userName(r.by))}: ${e(r.reason)}` : ''}<br><small>Next: get the client's instructions: <b>pay again</b> (same supplier, or a new one through <b>Change supplier</b>, approved by an authoriser), or <b>close at the client's request</b> and refund.</small></div></div>`);
     }
     if (app.benChange?.status === 'PENDING') {
       const bc = app.benChange;
-      out.push(`<div class="alert warn"><div><b>Change of supplier waiting for approval</b> (${e(UI.userName(bc.by))}, ${U.fmtDateTime(bc.at)})<br>${e(bc.previous.name)} → <b>${e(bc.proposed.name)}</b>, ${e(bc.proposed.country || '')}${bc.proposed.bankName ? ` · ${e(bc.proposed.bankName)}` : ''}${bc.proposed.swift ? ` · ${e(bc.proposed.swift)}` : ''}${bc.proposed.accountNumber ? ` · ${e(bc.proposed.accountNumber)}` : ''}<br><small>${e(bc.reason)}</small></div></div>`);
+      out.push(`<div class="alert warn"><div><b>Change of supplier waiting for approval</b> (${e(UI.userName(bc.by))}, ${U.fmtDateTime(bc.at)})<br>${e(bc.previous.name)} → <b>${e(bc.proposed.name)}</b>, ${e(bc.proposed.country || '')}${bc.proposed.bankName ? `, ${e(bc.proposed.bankName)}` : ''}${bc.proposed.swift ? `, ${e(bc.proposed.swift)}` : ''}${bc.proposed.accountNumber ? `, ${e(bc.proposed.accountNumber)}` : ''}<br><small>${e(bc.reason)}</small></div></div>`);
     }
     if (app.cancellation) {
       const c = app.cancellation;
@@ -250,9 +250,9 @@ Object.assign(Actions, {
   reverse(app) {
     const pays = app.payments.filter(p => !p.reversed);
     UI.modal({
-      title: `Reverse a payment – ${app.ref}`,
-      body: `<label class="f"><span>Payment <b class="req">*</b></span><select name="paymentId">${pays.map(p => `<option value="${p.id}">${U.fmtDate(p.valueDate)} · ${U.money(p.payAmount ?? p.amount, p.payCurrency || app.currency)} · ${U.esc(p.reference)}</option>`).join('')}</select></label>
-        <label class="f" style="margin-top:10px"><span>Reason (internal) <b class="req">*</b></span><textarea name="reason" rows="2" placeholder="e.g. Returned by the beneficiary bank – account closed"></textarea></label>
+      title: `Reverse a payment: ${app.ref}`,
+      body: `<label class="f"><span>Payment <b class="req">*</b></span><select name="paymentId">${pays.map(p => `<option value="${p.id}">${U.fmtDate(p.valueDate)}, ${U.money(p.payAmount ?? p.amount, p.payCurrency || app.currency)}, ${U.esc(p.reference)}</option>`).join('')}</select></label>
+        <label class="f" style="margin-top:10px"><span>Reason (internal) <b class="req">*</b></span><textarea name="reason" rows="2" placeholder="e.g. Returned by the beneficiary bank, account closed"></textarea></label>
         <label class="f" style="margin-top:10px"><span>Comment to the client <b class="req">*</b></span><textarea name="clientMessage" rows="4" placeholder="e.g. The beneficiary bank returned the payment because the account is closed."></textarea><div class="hint">Sent to the client; the inputter, authoriser and branch receive it with the reason.</div></label>
         <div class="alert info" style="margin-top:10px"><div>The record re-opens as <b>Payment reversed</b>. The money goes back on the allocation so it can be paid again, to the same or a new supplier, or the application can be closed at the client's request and refunded.${app.recon ? ' The pending reconciliation is lifted until it is paid again.' : ''}</div></div>`,
       actions: [{ label: 'Reverse payment', cls: 'btn-danger', onClick: el => { const d = UI.formData(el); Lifecycle.reverse(app, d.paymentId, d); Actions.done('Payment reversed. The client, inputter, authoriser and branch have been notified.'); } }],
@@ -263,7 +263,7 @@ Object.assign(Actions, {
     const b = app.beneficiary || {}, d = app.details || {}, e = U.esc, imp = ['ADVANCE', 'FREIGHT', 'OPEN_ACCOUNT'].includes(app.type);
     const f = (name, label, v = '', req = false, attrs = '') => `<label class="f"><span>${label}${req ? ' <b class="req">*</b>' : ''}</span><input name="${name}" value="${e(v)}" ${attrs}></label>`;
     UI.modal({
-      title: `Change supplier – ${app.ref}`, wide: true,
+      title: `Change supplier: ${app.ref}`, wide: true,
       body: `<div class="alert info" style="margin-bottom:10px"><div>Current: <b>${e(b.name)}</b>, ${e(b.country)}. An authoriser of ${e(UI.branchName(app.branchId))} must approve the change before the payment is made again.</div></div>
         <div class="grid g2">${f('name', 'New beneficiary name', '', true)}${f('country', 'Country', b.country, true, 'list="countries"')}
         <label class="f span-all"><span>Beneficiary address <b class="req">*</b></span><textarea name="address" rows="2"></textarea></label>
@@ -285,7 +285,7 @@ Object.assign(Actions, {
   approveBenChange(app) {
     const bc = app.benChange;
     UI.modal({
-      title: `Approve change of supplier – ${app.ref}`,
+      title: `Approve change of supplier: ${app.ref}`,
       body: `<p>${U.esc(bc.previous.name)} → <b>${U.esc(bc.proposed.name)}</b> (${U.esc(bc.proposed.country)})${bc.details?.invoiceNumber ? `, invoice ${U.esc(bc.details.invoiceNumber)}` : ''}.</p><p class="muted">${U.esc(bc.reason)}</p>
         <label class="f"><span>Comment (optional)</span><textarea name="comment"></textarea></label><div class="hint">The client is told the payment will go to the new supplier; Exchange Control is told it can be paid.</div>`,
       actions: [{ label: 'Approve change', cls: 'btn-success', onClick: el => { Lifecycle.approveBenChange(app, UI.formData(el).comment); Actions.done('Change of supplier approved. The client and Exchange Control have been notified.'); } }],
@@ -294,7 +294,7 @@ Object.assign(Actions, {
 
   rejectBenChange(app) {
     UI.modal({
-      title: `Reject change of supplier – ${app.ref}`,
+      title: `Reject change of supplier: ${app.ref}`,
       body: '<label class="f"><span>Reason <b class="req">*</b></span><textarea name="comment"></textarea></label>',
       actions: [{ label: 'Reject change', cls: 'btn-danger', onClick: el => { Lifecycle.rejectBenChange(app, UI.formData(el).comment); Actions.done('Change of supplier rejected. The requester has been told.'); } }],
     });
@@ -329,7 +329,7 @@ Object.assign(Actions, {
   Views.actionLabel = x => ({ CLIENT_CLOSED: "Closed at client's request", PAYMENT_REVERSED: 'Payment reversed', BENEFICIARY_CHANGE_REQUESTED: 'Change of supplier requested', BENEFICIARY_CHANGED: 'Supplier changed', BENEFICIARY_CHANGE_REJECTED: 'Change of supplier rejected' })[x] || baseLabel(x);
 
   // Processed transactions: closed at the client's request is its own outcome.
-  Reports.OUTCOMES.CANCELLED = { label: "Closed – at client's request", tone: 'grey' };
+  Reports.OUTCOMES.CANCELLED = { label: "Closed, at client's request", tone: 'grey' };
   const baseOutcome = Reports.outcomeOf.bind(Reports);
   Reports.outcomeOf = a => (a.status === 'CANCELLED' ? 'CANCELLED' : baseOutcome(a));
   const baseBy = Reports.finishedBy.bind(Reports);

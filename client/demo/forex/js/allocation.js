@@ -26,7 +26,7 @@ const Allocation = {
         ${box('Outstanding balance', m(t.balance), t.balance > 0.005 && t.paid > 0 ? 'amber' : '')}
         ${box('Still to allocate', m(t.unallocated))}
       </div>
-      ${u && u.invoice ? `<div class="alert ${u.paidElsewhere + t.paid > u.invoice - 0.005 ? 'warn' : 'info'}" style="margin:0 12px 12px"><div>Invoice <b>${U.esc(u.number)}</b>: ${m(u.invoice)}${u.others.length ? ` · also on ${u.others.map(o => `${U.esc(o.ref)} (${m(o.used)})`).join(', ')}` : ''} · paid on this invoice so far ${m(u.paidElsewhere + t.paid)} · can still be paid ${m(Math.max(0, u.invoice - u.paidElsewhere - t.paid))}</div></div>` : ''}`;
+      ${u && u.invoice ? `<div class="alert ${u.paidElsewhere + t.paid > u.invoice - 0.005 ? 'warn' : 'info'}" style="margin:0 12px 12px"><div>Invoice <b>${U.esc(u.number)}</b>: ${m(u.invoice)}${u.others.length ? `, also on ${u.others.map(o => `${U.esc(o.ref)} (${m(o.used)})`).join(', ')}` : ''}, paid on this invoice so far ${m(u.paidElsewhere + t.paid)}, can still be paid ${m(Math.max(0, u.invoice - u.paidElsewhere - t.paid))}</div></div>` : ''}`;
   },
 
   table(app) {
@@ -34,7 +34,7 @@ const Allocation = {
     return `<div class="table-wrap"><table><thead><tr><th>Allocated</th><th class="num">Amount allocated</th><th class="num">≈ ${e(app.currency)}</th><th class="num">Rate (MWK/${e(app.currency)})</th><th class="num">Cross rate</th><th class="num">MWK to fund</th><th class="num">Paid</th><th>Fund by</th><th>Status</th></tr></thead><tbody>
       ${app.allocations.map(a => {
         const i = Engine.allocInfo(app, a);
-        return `<tr><td>${U.fmtDateTime(a.at)}<br><small>${e(UI.userName(a.by))}${a.advisedByName ? ` · on advice of ${e(a.advisedByName)}` : ''}${a.editedAt ? ` · changed ${U.fmtDateTime(a.editedAt)}` : ''}</small></td>
+        return `<tr><td>${U.fmtDateTime(a.at)}<br><small>${e(UI.userName(a.by))}${a.advisedByName ? `, on advice of ${e(a.advisedByName)}` : ''}${a.editedAt ? `, changed ${U.fmtDateTime(a.editedAt)}` : ''}</small></td>
           <td class="num"><b>${U.money(i.amt, i.ccy)}</b>${a.released ? `<br><small>${U.num(a.released)} released</small>` : ''}</td>
           <td class="num">${i.same ? '<span class="muted">same</span>' : U.num(a.amount)}</td>
           <td class="num">${U.num(a.rate, 4)}</td>
@@ -42,7 +42,7 @@ const Allocation = {
           <td class="num">${U.num(a.amount * a.rate)}</td>
           <td class="num">${i.paid ? U.money(i.paid, i.ccy) : '—'}</td>
           <td class="nowrap">${U.fmtDateTime(a.deadline)}</td>
-          <td>${{ AWAITING_FUNDING: UI.tag('Awaiting funding', 'violet'), FUNDED: UI.tag(a.amount - a.paid > 0.005 ? 'Funded' : 'Paid', 'green'), FORFEITED: UI.tag('Forfeited', 'red'), CANCELLED: UI.tag('Cancelled – client request', 'grey') }[a.status]}</td></tr>
+          <td>${{ AWAITING_FUNDING: UI.tag('Awaiting funding', 'violet'), FUNDED: UI.tag(a.amount - a.paid > 0.005 ? 'Funded' : 'Paid', 'green'), FORFEITED: UI.tag('Forfeited', 'red'), CANCELLED: UI.tag('Cancelled, client request', 'grey') }[a.status]}</td></tr>
           ${a.note ? `<tr><td colspan="9"><small>Note: ${e(a.note)}</small></td></tr>` : ''}`;
       }).join('')}
     </tbody></table></div>`;
@@ -66,9 +66,9 @@ const Allocation = {
           <div class="hint">Applied for in ${U.esc(app.currency)}. Choose another currency to allocate it instead; a cross rate is then required.</div></label>
         <label class="f"><span>Amount to allocate (<span data-ccy>${U.esc(i.ccy)}</span>) <b class="req">*</b></span><input name="amount" type="number" step="0.01" min="0" value="${U.round2(i.amt)}">
           <div class="hint"><a href="#" data-full>Allocate the full balance</a></div></label>
-        <label class="f"><span>Rate – MWK per 1 ${U.esc(app.currency)} <b class="req">*</b></span><input name="rate" type="number" step="0.0001" min="0" value="${rate}">
+        <label class="f"><span>Rate: MWK per 1 ${U.esc(app.currency)} <b class="req">*</b></span><input name="rate" type="number" step="0.0001" min="0" value="${rate}">
           <div class="hint">Indicative: ${U.num(Store.state.settings.rates[app.currency] || 0, 4)}</div></label>
-        <label class="f" data-cross><span>Cross rate – <span data-ccy>${U.esc(i.ccy)}</span> per 1 ${U.esc(app.currency)} <b class="req">*</b></span><input name="crossRate" type="number" step="0.000001" min="0" value="${i.same ? '' : i.cross}">
+        <label class="f" data-cross><span>Cross rate: <span data-ccy>${U.esc(i.ccy)}</span> per 1 ${U.esc(app.currency)} <b class="req">*</b></span><input name="crossRate" type="number" step="0.000001" min="0" value="${i.same ? '' : i.cross}">
           <div class="hint" data-cross-hint></div></label>
         ${current ? '' : `<label class="f"><span>Value date</span><input name="valueDate" type="date" value="${U.dayKey(Store.now())}"></label>`}
         <label class="f ${current ? 'span-all' : ''}"><span>${current ? 'Reason for the change' : 'Note'}</span><input name="note"></label>
@@ -123,7 +123,7 @@ const Allocation = {
   allocate(app) {
     const f = this.form(app, null), deadline = Engine.fundingDeadline();
     UI.modal({
-      title: `Allocate forex – ${app.ref}`, wide: true, body: (typeof Funding !== 'undefined' ? Funding.note(app) : '') + f.html,
+      title: `Allocate forex: ${app.ref}`, wide: true, body: (typeof Funding !== 'undefined' ? Funding.note(app) : '') + f.html,
       onOpen: el => this.bindForm(el, app, f.room, deadline),
       actions: [{ label: 'Allocate & notify client', onClick: el => {
         const d = UI.formData(el);
@@ -139,7 +139,7 @@ const Allocation = {
     const a = app.allocations.find(x => x.status === 'AWAITING_FUNDING');
     const f = this.form(app, a);
     UI.modal({
-      title: `Change allocation – ${app.ref}`, wide: true,
+      title: `Change allocation: ${app.ref}`, wide: true,
       body: `<div class="alert warn" style="margin-bottom:12px"><div>Correct the currency, rate, cross rate or amount before the client funds the account. The funding deadline stays ${U.fmtDateTime(a.deadline)}; the change is in the audit trail.</div></div>${f.html}`,
       onOpen: el => this.bindForm(el, app, f.room, null),
       actions: [{ label: 'Save & re-advise client', onClick: el => { Engine.editAllocation(app, a.id, UI.formData(el)); Actions.done('Allocation changed. The client has been sent the new amounts.'); } }],
@@ -152,7 +152,7 @@ const Allocation = {
     const t = Engine.totals(app);
     const opt = a => { const i = Engine.allocInfo(app, a); return `<option value="${a.id}">${U.money(U.round2(i.amt - i.paid), i.ccy)} left of ${U.money(i.amt, i.ccy)} allocated ${U.fmtDate(a.at)}</option>`; };
     UI.modal({
-      title: `Record payment – ${app.ref}`, wide: true,
+      title: `Record payment: ${app.ref}`, wide: true,
       body: `<div class="grid g2">
           <label class="f span-all"><span>Pay against allocation</span><select name="allocationId">${funded.map(opt).join('')}</select></label>
           <label class="f"><span>Amount paid (<span data-ccy></span>) <b class="req">*</b></span><input name="amount" type="number" step="0.01" min="0"><div class="hint" data-left></div></label>
@@ -161,7 +161,7 @@ const Allocation = {
           <label class="f"><span>Correspondent bank</span><select name="correspondentId"><option value="">—</option>${Store.state.correspondents.map(c => `<option value="${c.id}">${U.esc(c.name)} (${U.esc(c.currencies)})</option>`).join('')}</select></label>
           <div class="span-all"><b>Outcome</b><div class="radio-row" style="margin-top:6px">
             <label class="radio-card"><input type="radio" name="outcome" value="PART"><span><b>Partly paid</b><small>The rest of the balance stays outstanding for a further payment or allocation.</small></span></label>
-            <label class="radio-card"><input type="radio" name="outcome" value="FULL"><span><b>Fully paid – close</b><small>Closes the application; anything not paid is cancelled (close short).</small></span></label></div></div>
+            <label class="radio-card"><input type="radio" name="outcome" value="FULL"><span><b>Fully paid, close</b><small>Closes the application; anything not paid is cancelled (close short).</small></span></label></div></div>
           <label class="f span-all"><span>Comment</span><textarea name="comment"></textarea></label>
         </div>
         <div id="pay-prev" style="margin-top:10px"></div>
@@ -187,7 +187,7 @@ const Allocation = {
             <tr><td>Paying</td><td class="num"><b>${U.money(amt, i.ccy)}</b>${i.same ? '' : ` <small>≈ ${U.money(equiv, app.currency)}</small>`}</td></tr>
             <tr><td>Outstanding balance now</td><td class="num">${U.money(t.balance, app.currency)}</td></tr>
             <tr><td>Balance after this payment</td><td class="num"><b>${U.money(balAfter, app.currency)}</b></td></tr>
-            ${invLeft != null ? `<tr><td>Invoice ${U.esc(u.number)} – can still be paid</td><td class="num">${U.money(Math.max(0, invLeft), app.currency)}</td></tr>` : ''}
+            ${invLeft != null ? `<tr><td>Invoice ${U.esc(u.number)}, can still be paid</td><td class="num">${U.money(Math.max(0, invLeft), app.currency)}</td></tr>` : ''}
           </tbody></table>
           ${over ? '<b>Not allowed:</b> the payment is more than is left on the allocation, the balance or the invoice.' : full && balAfter > 0.005 ? `<b>Close short:</b> ${U.money(balAfter, app.currency)} will be cancelled.` : balAfter > 0.005 ? (leftAlloc - amt > 0.005 ? `The balance stays open: ${U.money(U.round2(leftAlloc - amt), i.ccy)} is still available on this allocation for a further payment.` : 'The balance stays open: a further allocation is needed to pay it.') : 'This pays the application in full.'}</div></div>`;
         };

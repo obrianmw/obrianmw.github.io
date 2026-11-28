@@ -14,10 +14,10 @@ const ALERT_STARTERS = [
   ['General update', 'Update on your application {{ref}}',
     'Dear {{customerName}},\n\nThis is an update on your foreign currency application {{ref}} ({{type}}, {{currency}} {{amount}}), which is currently: {{statusLabel}}.\n\n\n\nFor any queries, please contact {{branchName}} on {{branchPhone}}.\n\nYours faithfully,\n{{bankName}}',
     '{{bankName}}: {{customerName}}, update on application {{ref}}: '],
-  ['Documents required', 'Documents required – application {{ref}}',
+  ['Documents required', 'Documents required, application {{ref}}',
     'Dear {{customerName}},\n\nTo proceed with application {{ref}} ({{currency}} {{amount}}), we need the following document(s):\n\n- \n\nPlease bring or send them to {{branchName}} as soon as possible.\n\nYours faithfully,\n{{bankName}}',
     '{{bankName}}: {{customerName}}, we need documents to proceed with application {{ref}}. Please contact {{branchName}} on {{branchPhone}}.'],
-  ['Fund your account', 'Please fund your account – application {{ref}}',
+  ['Fund your account', 'Please fund your account, application {{ref}}',
     'Dear {{customerName}},\n\nPlease make sure account {{account}} has enough funds for application {{ref}} ({{currency}} {{amount}}).\n\nYours faithfully,\n{{bankName}}',
     '{{bankName}}: {{customerName}}, please fund account {{account}} for application {{ref}}. Queries: {{branchPhone}}.'],
   ['Please contact the branch', 'Please contact us about application {{ref}}',
@@ -73,19 +73,19 @@ const Alerts = {
     if (phones.length && !sms?.trim()) throw new WorkflowError('Write the SMS text.');
     const S = Store.state, u = Store.user(), vars = Engine.vars(app), c = app.customer || {}, at = Engine.nowISO();
     const subj = Engine.render(subject || '', vars).trim();
-    const base = { at, code: 'CLIENT_ALERT', template: `Alert to client – written by ${u.name}`, appId: app.id, ref: app.ref, audience: 'Client', userIds: [], readBy: [], sentBy: u.id };
+    const base = { at, code: 'CLIENT_ALERT', template: `Alert to client, written by ${u.name}`, appId: app.id, ref: app.ref, audience: 'Client', userIds: [], readBy: [], sentBy: u.id };
     if (emails.length) {
       const footer = Engine.render(S.bank.noReplyFooter, vars).trim(), text = Engine.render(body, vars).trim();
-      S.outbox.push(Object.assign({ id: U.uid('msg'), channel: 'Email', to: emails.join('; '), toLabel: `${c.name}${emails.length > 1 ? ` – ${emails.length} addresses` : ''}`,
+      S.outbox.push(Object.assign({ id: U.uid('msg'), channel: 'Email', to: emails.join('; '), toLabel: `${c.name}${emails.length > 1 ? `: ${emails.length} addresses` : ''}`,
         from: `${S.bank.senderName} <${S.bank.noReplyEmail}>`, subject: subj, body: footer ? `${text}\n\n${footer}` : text }, base));
     }
     if (phones.length) {
       const text = Engine.render(sms, vars).replace(/[ \t]+/g, ' ').trim();
-      S.outbox.push(Object.assign({ id: U.uid('msg'), channel: 'SMS', to: phones.join('; '), toLabel: `${c.name}${phones.length > 1 ? ` – ${phones.length} numbers` : ''}`,
+      S.outbox.push(Object.assign({ id: U.uid('msg'), channel: 'SMS', to: phones.join('; '), toLabel: `${c.name}${phones.length > 1 ? `: ${phones.length} numbers` : ''}`,
         subject: subj || 'SMS alert', body: text, smsParts: Messaging.segments(text).parts }, base));
     }
     const how = [emails.length && `email to ${emails.length} address(es)`, phones.length && `SMS to ${phones.length} number(s)`].filter(Boolean).join(' and ');
-    Engine.addComment(app, 'Alert sent to client', `${subj || 'SMS'} – ${how}`);
+    Engine.addComment(app, 'Alert sent to client', `${subj || 'SMS'}: ${how}`);
     Engine.touch(app);
     Store.audit('CLIENT_ALERT_SENT', app, `Alert sent to the client by ${how}: ${subj || 'SMS'} (${[...emails, ...phones].join(', ')})`);
     Store.save();
@@ -97,8 +97,8 @@ const Alerts = {
     const list = this.contacts(app), e = U.esc, vars = Engine.vars(app);
     const [, s0, b0, m0] = ALERT_STARTERS[0];
     UI.modal({
-      title: `Alert client – ${app.ref}`, wide: true,
-      body: `<p style="margin-top:0">${e(app.customer?.name || 'Client')} · account <span class="mono">${e(app.customer?.account || '')}</span></p>
+      title: `Alert client: ${app.ref}`, wide: true,
+      body: `<p style="margin-top:0">${e(app.customer?.name || 'Client')}, account <span class="mono">${e(app.customer?.account || '')}</span></p>
         <div class="grid g2" style="align-items:start">
           <div>
             <h3 style="margin:0 0 6px">Recipients</h3>

@@ -3,21 +3,21 @@
 /* Automatic funds check at allocation, and up-to-date balances.
 
    When Treasury opens the allocation, the client's available balance is refreshed from the core banking system
-   (CBS). On allocating, the total to pay – MWK equivalent of the allocation plus the charges (js/charges.js) – is
+   (CBS). On allocating, the total to pay: MWK equivalent of the allocation plus the charges (js/charges.js), is
    compared with that balance, in the account's currency:
-     · enough funds → the "awaiting funding" stage is skipped: the allocation is marked funded (by the system), the
+    , enough funds → the "awaiting funding" stage is skipped: the allocation is marked funded (by the system), the
        account is debited (the balance on the application goes down), Exchange Control / the assignee (the branch for
        travel) are told it is ready, and the client is told the transaction will be processed shortly;
-     · not enough → as before: the client is asked to fund the account by the cut-off.
+    , not enough → as before: the client is asked to fund the account by the cut-off.
    The check needs a balance refreshed within the last 10 minutes; if the CBS can't be reached the normal funding
    stage applies. Charges on allocations still awaiting funding follow the current tariff; once funded they are fixed.
    The Balances card shows the account balance, the charges and the total to pay, recalculated on every view. */
 
 Object.assign(DEFAULT_TEMPLATES, {
   FUNDS_SUFFICIENT_CLIENT: {
-    name: 'Forex allocated – sufficient funds', audience: 'Client', trigger: 'Treasury allocates and the account already has enough funds',
-    subject: 'Foreign currency allocated – your transaction will be processed shortly',
-    body: 'Dear {{customerName}},\n\nWe are pleased to advise that {{currency}} {{allocatedAmount}} has been allocated to your application {{ref}} at a rate of {{rate}}.\n\nYour account {{account}} has sufficient funds, so no further action is needed: MWK {{mwkEquivalent}} plus bank charges of MWK {{chargesTotal}} ({{chargesText}}) – a total of MWK {{totalToFund}} – will be debited.\n\nYour transaction will be processed shortly. We will confirm once the payment has been made.\n\nYours faithfully,\n{{bankName}}',
+    name: 'Forex allocated, sufficient funds', audience: 'Client', trigger: 'Treasury allocates and the account already has enough funds',
+    subject: 'Foreign currency allocated, your transaction will be processed shortly',
+    body: 'Dear {{customerName}},\n\nWe are pleased to advise that {{currency}} {{allocatedAmount}} has been allocated to your application {{ref}} at a rate of {{rate}}.\n\nYour account {{account}} has sufficient funds, so no further action is needed: MWK {{mwkEquivalent}} plus bank charges of MWK {{chargesTotal}} ({{chargesText}}), a total of MWK {{totalToFund}}, will be debited.\n\nYour transaction will be processed shortly. We will confirm once the payment has been made.\n\nYours faithfully,\n{{bankName}}',
   },
 });
 
@@ -64,10 +64,10 @@ const Funding = {
 
   /* Called by Engine.allocate before the client is advised. Returns true when the funding stage was skipped. */
   autoFund(app, alloc) {
-    if (!this.isFresh(app)) { Store.audit('FUNDS_CHECK', app, 'Available balance could not be confirmed from the CBS just now – the client is asked to fund the account as usual'); return false; }
+    if (!this.isFresh(app)) { Store.audit('FUNDS_CHECK', app, 'Available balance could not be confirmed from the CBS just now, the client is asked to fund the account as usual'); return false; }
     const c = this.check(app, alloc);
     if (!c.ok) {
-      Store.audit('FUNDS_CHECK', app, `Insufficient funds: available ${c.ccy} ${U.num(c.have)}, needed ${c.ccy} ${U.num(c.need)} (MWK ${U.num(c.totalMWK)} incl. charges) – client asked to fund by the cut-off`);
+      Store.audit('FUNDS_CHECK', app, `Insufficient funds: available ${c.ccy} ${U.num(c.have)}, needed ${c.ccy} ${U.num(c.need)} (MWK ${U.num(c.totalMWK)} incl. charges), client asked to fund by the cut-off`);
       return false;
     }
     const now = Engine.nowISO();
@@ -78,7 +78,7 @@ const Funding = {
     if (app.customer.cbs) Object.assign(app.customer.cbs, { balance: app.balance, balanceAt: now });
     app.status = Engine.deriveStatus(app);
     Engine.addComment(app, 'Funds verified automatically', `Available ${c.ccy} ${U.num(c.have)} covers ${c.ccy} ${U.num(c.need)} (MWK ${U.num(c.mwk)} + charges MWK ${U.num(c.charges)}). Funding stage skipped.`);
-    Store.audit('FUNDS_VERIFIED_AUTO', app, `Sufficient funds – funding stage skipped: account debited ${c.ccy} ${U.num(c.need)} (MWK ${U.num(c.totalMWK)} incl. charges MWK ${U.num(c.charges)}); balance now ${c.ccy} ${U.num(app.balance)}`);
+    Store.audit('FUNDS_VERIFIED_AUTO', app, `Sufficient funds, funding stage skipped: account debited ${c.ccy} ${U.num(c.need)} (MWK ${U.num(c.totalMWK)} incl. charges MWK ${U.num(c.charges)}); balance now ${c.ccy} ${U.num(app.balance)}`);
     Engine.notify('FUNDS_SUFFICIENT_CLIENT', app, ['client'], Engine.allocVars(app, alloc));
     const recipients = [{ role: 'EC' }];
     if (Rules.isTravel(app)) recipients.push({ branchId: app.branchId });
@@ -114,11 +114,11 @@ const Funding = {
     const row = (l, v, strong) => `<tr><td>${l}</td><td class="num">${strong ? `<b>${v}</b>` : v}</td></tr>`;
     return `<div style="margin:0 12px 12px"><table class="proj"><tbody>
       ${row(`Account balance${k?.balanceAt || k?.at ? ` <small class="muted">(CBS, ${U.fmtDateTime(k.balanceAt || k.at)})</small>` : ' <small class="muted">(as captured)</small>'}`, U.money(app.balance, app.balanceCurrency))}
-      ${waiting.map(w => row(`To fund now – ${U.money(w.a.allocAmount ?? w.a.amount, w.a.allocCurrency || app.currency)} by ${U.fmtDateTime(w.a.deadline)}`, `MWK ${U.num(w.c.mwk)} + charges MWK ${U.num(w.c.charges)} = MWK ${U.num(w.c.totalMWK)}`)).join('')}
+      ${waiting.map(w => row(`To fund now: ${U.money(w.a.allocAmount ?? w.a.amount, w.a.allocCurrency || app.currency)} by ${U.fmtDateTime(w.a.deadline)}`, `MWK ${U.num(w.c.mwk)} + charges MWK ${U.num(w.c.charges)} = MWK ${U.num(w.c.totalMWK)}`)).join('')}
       ${t.unallocated > 0.005 ? row(`Still to allocate ${U.money(t.unallocated, app.currency)} <small class="muted">(indicative rate)</small>`, `≈ MWK ${U.num(unallocMWK)} + charges ≈ MWK ${U.num(est.total)}`) : ''}
       ${waiting.length || t.unallocated > 0.005 ? row('Total still to be paid by the client, incl. charges', `≈ MWK ${U.num(total)}`, true) : ''}
       ${openAllocs.length ? row('Funded, waiting to be paid out', U.money(U.sum(openAllocs, a => a.amount - a.paid), app.currency)) : ''}
-      ${auto.map(a => row(`<span class="badge plain t-green">Funds verified automatically</span> ${U.fmtDateTime(a.autoFunded.at)}`, `debited ${e(a.autoFunded.currency)} ${U.num(a.autoFunded.debit)} · balance after ${e(a.autoFunded.currency)} ${U.num(a.autoFunded.balanceAfter)}`)).join('')}
+      ${auto.map(a => row(`<span class="badge plain t-green">Funds verified automatically</span> ${U.fmtDateTime(a.autoFunded.at)}`, `debited ${e(a.autoFunded.currency)} ${U.num(a.autoFunded.debit)}, balance after ${e(a.autoFunded.currency)} ${U.num(a.autoFunded.balanceAfter)}`)).join('')}
     </tbody></table></div>`;
   },
 

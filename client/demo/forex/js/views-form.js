@@ -34,7 +34,7 @@ const Form = {
     this.showErrors = false;
     this.histFor = null;
     this.unrecFor = null;
-    UI.setTitle(id ? `Edit ${app.ref}` : 'New forex application', id ? `${STATUS[app.status].label} · ${UI.branchName(app.branchId)}` : `Inputter · ${UI.branchName(u.branchId)}`);
+    UI.setTitle(id ? `Edit ${app.ref}` : 'New forex application', id ? `${STATUS[app.status].label}, ${UI.branchName(app.branchId)}` : `Inputter, ${UI.branchName(u.branchId)}`);
 
     const isAuth = app.status === 'PENDING_AUTH';
     document.getElementById('view').innerHTML = `
@@ -160,7 +160,7 @@ const Form = {
       const open = rec.accounts.filter(a => a.status !== 'CLOSED');
       if (open.length === 1) return this.pickAccount(open[0].accountNumber);
       if (!open.length) this.cbsError = `Customer ${rec.customerNumber} (${rec.name}) has no open accounts.`;
-      else UI.toast(`${rec.name}: ${open.length} accounts – choose the account for this transaction.`, 'ok');
+      else UI.toast(`${rec.name}: ${open.length} accounts, choose the account for this transaction.`, 'ok');
     } catch (e) { this.custPick = null; this.cbsError = e.message; }
     this.renderCbs();
   },
@@ -181,7 +181,7 @@ const Form = {
     ['customer.name', 'customer.accountType', 'balance', 'balanceCurrency'].forEach(p => lock(p, linked));
     const amended = linked ? CBS.amended(app) : [];
     // The customer the account belongs to: number, name and the customer's other accounts (branches, projects, funds).
-    const cust = linked && k.customerNumber ? `<br>Customer number <b class="mono">${U.esc(k.customerNumber)}</b> · ${U.esc(k.customerName || k.name)}${k.customerType ? ` <small>(${U.esc(k.customerType)})</small>` : ''}${k.accountStatus && k.accountStatus !== 'ACTIVE' ? ` ${UI.tag(`Account ${k.accountStatus.toLowerCase()}`, 'red')}` : ''}
+    const cust = linked && k.customerNumber ? `<br>Customer number <b class="mono">${U.esc(k.customerNumber)}</b>, ${U.esc(k.customerName || k.name)}${k.customerType ? ` <small>(${U.esc(k.customerType)})</small>` : ''}${k.accountStatus && k.accountStatus !== 'ACTIVE' ? ` ${UI.tag(`Account ${k.accountStatus.toLowerCase()}`, 'red')}` : ''}
         ` : '';
     // The customer's accounts, to choose the one for this transaction: from a customer-number search, or from the
     // fetched account's customer.
@@ -189,9 +189,9 @@ const Form = {
     if (linked && pick && pick.customerNumber !== k.customerNumber) pick = this.custPick = null;
     const accounts = pick ? pick.accounts : linked ? (k.related || []) : [];
     const current = Engine.normAccount(c.account), known = accounts.some(x => Engine.normAccount(x.accountNumber) === current);
-    const chooser = accounts.length > 1 ? `<label class="f" style="margin:10px 0 0"><span>Account for this transaction${pick && !linked ? ` – ${U.esc(pick.name)} (customer ${U.esc(pick.customerNumber)})` : ''}</span>
+    const chooser = accounts.length > 1 ? `<label class="f" style="margin:10px 0 0"><span>Account for this transaction${pick && !linked ? `: ${U.esc(pick.name)} (customer ${U.esc(pick.customerNumber)})` : ''}</span>
         <select id="cbs-acct">${!linked || !known ? '<option value="">Choose the account…</option>' : ''}${accounts.map(x => { const st = String(x.status || '').toUpperCase();
-          return `<option value="${U.esc(x.accountNumber)}" ${linked && Engine.normAccount(x.accountNumber) === current ? 'selected' : ''} ${st === 'CLOSED' ? 'disabled' : ''}>${U.esc(x.accountNumber)} · ${U.esc(x.accountName || '')} · ${U.esc(x.currency || '')}${st && st !== 'ACTIVE' ? ` (${U.esc(st.toLowerCase())})` : ''}</option>`; }).join('')}</select>
+          return `<option value="${U.esc(x.accountNumber)}" ${linked && Engine.normAccount(x.accountNumber) === current ? 'selected' : ''} ${st === 'CLOSED' ? 'disabled' : ''}>${U.esc(x.accountNumber)}, ${U.esc(x.accountName || '')}, ${U.esc(x.currency || '')}${st && st !== 'ACTIVE' ? ` (${U.esc(st.toLowerCase())})` : ''}</option>`; }).join('')}</select>
         <div class="hint">${accounts.length} account(s) under this customer number; all of them are checked for unreconciled items.</div></label>` : '';
     U.$('#cbs-status').innerHTML = (linked
       ? `<div class="alert ok"><div>Available balance <b>${U.money(k.balance, k.currency)}</b> on account <b class="mono">${U.esc(k.account)}</b>${k.name ? ` (${U.esc(k.name)})` : ''}. Name, account type and balance come from the core banking system and are locked; address and contacts can be amended.${cust}${amended.length ? `<br>${UI.tag(`Amended: ${amended.join(', ')}`, 'amber')}` : ''}${chooser}</div></div>`
@@ -267,7 +267,7 @@ const Form = {
         ${UI.field(app, 'details.studyEnd', 'Study finish date', { req: true, type: 'date' })}
       </div>`;
     } else if (t?.travel) {
-      title = `4. Travel details – ${t.label}`;
+      title = `4. Travel details: ${t.label}`;
       body = `<div class="alert info" style="margin-bottom:12px">${t.label.split(' (')[0]} is a travel expense, so a passport or travel document is a MUST. The ticket must show travel and return dates, and the amount must match the period at USD ${Store.state.settings.perDiemUSD} per day or equivalent.</div>
         <div class="grid g4">
         ${UI.field(app, 'details.travellerName', 'Traveller name', { req: true, cls: 'span2' })}
@@ -334,13 +334,13 @@ const Form = {
     U.$('#unrec-sum').textContent = `${items.length} item(s)`;
     const ub = Rules.unreconciledBlock(app);
     U.$('#unrec').innerHTML = `<div class="alert ${ub.blocking.length ? 'error' : 'warn'}" style="margin-bottom:10px"><div>${ub.blocking.length
-        ? `<b>Cannot proceed:</b> this client has advance payment(s) that have not been reconciled – found from the account and ID numbers, including the client's other accounts and earlier applications at any branch. The application <b>cannot be submitted until ${ub.mode === 'OVERDUE' ? 'the overdue one(s) are' : 'they are'} reconciled</b>. Reject it here and advise the client, or save it as a draft.`
+        ? `<b>Cannot proceed:</b> this client has advance payment(s) that have not been reconciled, found from the account and ID numbers, including the client's other accounts and earlier applications at any branch. The application <b>cannot be submitted until ${ub.mode === 'OVERDUE' ? 'the overdue one(s) are' : 'they are'} reconciled</b>. Reject it here and advise the client, or save it as a draft.`
         : 'This client has advance payment(s) not yet reconciled (not overdue). Check them before continuing.'}</div></div>
       <ul class="checklist">${items.map(a => {
         const d = U.daysBetween(Store.now(), a.recon.dueDate);
-        return `<li><span class="ico ${a.recon.dueDate < today ? 'no' : 'warn'}">!</span><span><b class="mono">${U.esc(a.ref)}</b> · ${U.money(a.amount, a.currency)}<br><small>${U.esc(UI.branchName(a.branchId))} · due ${U.fmtDate(a.recon.dueDate)} (${d < 0 ? `${-d} days overdue` : `${d} days left`})<br>Matched: ${U.esc(Engine.unreconciledMatch(app, a))}</small></span></li>`;
+        return `<li><span class="ico ${a.recon.dueDate < today ? 'no' : 'warn'}">!</span><span><b class="mono">${U.esc(a.ref)}</b>, ${U.money(a.amount, a.currency)}<br><small>${U.esc(UI.branchName(a.branchId))}, due ${U.fmtDate(a.recon.dueDate)} (${d < 0 ? `${-d} days overdue` : `${d} days left`})<br>Matched: ${U.esc(Engine.unreconciledMatch(app, a))}</small></span></li>`;
       }).join('')}</ul>
-      ${Access.has(Store.user(), 'act.capture') && ['DRAFT', 'RETURNED'].includes(app.status) ? '<button type="button" class="btn-danger" id="unrec-reject" style="width:100%;justify-content:center;margin-top:10px">✕ Reject application – unreconciled items</button>' : ''}`;
+      ${Access.has(Store.user(), 'act.capture') && ['DRAFT', 'RETURNED'].includes(app.status) ? '<button type="button" class="btn-danger" id="unrec-reject" style="width:100%;justify-content:center;margin-top:10px">✕ Reject application, unreconciled items</button>' : ''}`;
     U.$('#unrec-reject')?.addEventListener('click', () => {
       // Save first so the rejected application becomes part of the client's history.
       try {
@@ -397,7 +397,7 @@ const Form = {
       const t = Rules.travel(app);
       tc.innerHTML = t.days ? `<div class="alert ${t.amountUSD > t.maxUSD + 0.01 ? (TXN_TYPES[app.type].perDiem === 'strict' ? 'error' : 'warn') : 'ok'}">
           <div>${t.days} day(s) × USD ${Store.state.settings.perDiemUSD} = <b>max USD ${U.num(t.maxUSD)}</b>${app.currency !== 'USD' && t.maxInCcy ? ` (≈ ${app.currency} ${U.num(t.maxInCcy)})` : ''}<br>
-          Applied ≈ USD ${U.num(t.amountUSD)} · Ticket ${t.ticketRequired ? '<b>required</b>' : 'not required'}</div></div>` : '<div class="muted" style="padding-top:22px">Enter travel and return dates to check the allowance.</div>';
+          Applied ≈ USD ${U.num(t.amountUSD)}, Ticket ${t.ticketRequired ? '<b>required</b>' : 'not required'}</div></div>` : '<div class="muted" style="padding-top:22px">Enter travel and return dates to check the allowance.</div>';
     }
 
     this.renderHistory();

@@ -160,7 +160,7 @@ const DocView = {
   /* ---------- the viewer ---------- */
   async open(doc) {
     if (!doc) return;
-    const meta = `${U.esc(DOC_TYPES[doc.code] || 'Document')} · ${U.fileSize(doc.size)} · uploaded ${U.fmtDateTime(doc.uploadedAt)} by ${U.esc(UI.userName(doc.uploadedBy))}`;
+    const meta = `${U.esc(DOC_TYPES[doc.code] || 'Document')}, ${U.fileSize(doc.size)}, uploaded ${U.fmtDateTime(doc.uploadedAt)} by ${U.esc(UI.userName(doc.uploadedBy))}`;
     if (doc.sample) {
       UI.modal({ title: doc.name, body: `<div class="alert info">This is a sample record created with the demo data, so there is no file content to show or download. Files you upload yourself open here.</div><p class="muted">${meta}</p>`, closeLabel: 'Close' });
       return;

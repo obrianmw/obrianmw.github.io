@@ -1,7 +1,7 @@
 'use strict';
 
 /* ======================================================================
-   BRANDING – names, logo, colours, light/dark mode and the email layout.
+   BRANDING, names, logo, colours, light/dark mode and the email layout.
    These are the starting values. Admin → Branding changes them for everyone
    (saved with the system's data) and overrides what is set here.
    ====================================================================== */
@@ -26,7 +26,7 @@ const BRAND_DEFAULTS = {
   theme: {
     mode: 'light',            // starting mode for everyone: 'light', 'dark' or 'system' (follow the device)
     userSwitch: true,         // let each user switch between light and dark for themselves
-    logoBand: '#ffffff',      // band behind the logo (sidebar and sign-in card) – the logo needs white
+    logoBand: '#ffffff',      // band behind the logo (sidebar and sign-in card), the logo needs white
     light: { background: '#f4f6fa', surface: '#ffffff', header: '#ffffff', sidebar: '', footer: '', login: '' },
     dark:  { background: '#0f1623', surface: '#172131', header: '#131c2b', sidebar: '#0b111c', footer: '#0b111c', login: '#070b13' },
   },
@@ -200,7 +200,7 @@ const Brand = {
     document.querySelectorAll('img[data-brand-logo]').forEach(img => { img.src = b.logo; img.alt = b.bankName; });
     if (q('#brand-product')) q('#brand-product').textContent = b.productName;
     if (q('#brand-tagline')) q('#brand-tagline').textContent = b.tagline;
-    if (!document.title || /Forex Applications|·/.test(document.title)) document.title = `${b.productName} · ${b.bankName}`;
+    if (!document.title || /Forex Applications|·/.test(document.title)) document.title = `${b.productName} | ${b.bankName}`;
     this.paint();
     return b;
   },
@@ -242,7 +242,7 @@ ${e.stripe ? `<tr><td style="padding:0;font-size:0;line-height:0"><table role="p
 <tr><td style="padding:22px 24px 8px">${paras}${button}</td></tr>
 <tr><td style="background:${k.footer};color:${k.footerText};padding:14px 24px;font-size:12.5px;line-height:1.45">${foot}</td></tr>
 </table>
-<div style="${font};color:${k.outside};font-size:11.5px;margin-top:12px">${esc(b.bankName)} · ${esc(b.productName)}</div>
+<div style="${font};color:${k.outside};font-size:11.5px;margin-top:12px">${esc(b.bankName)}, ${esc(b.productName)}</div>
 </td></tr></table></body></html>`;
   },
 

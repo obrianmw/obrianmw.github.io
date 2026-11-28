@@ -4,14 +4,14 @@
    start-up; the browser-only prototype does it here, at sign-in). The Users list shows why and offers "Activate".
 
    Four-eyes approval of new users. While there are two or more active administrators, a new user is saved as
-   awaiting approval and cannot sign in; another administrator – never the one who created the user – approves or
+   awaiting approval and cannot sign in; another administrator, never the one who created the user, approves or
    rejects them (Administration → Users). With a single administrator new users are active at once. The servers
    enforce the same rule (server\db.py / Db.java).
 
    Four eyes on amendments: with two or more administrators, a change to an existing user's name, email, username,
    role or branches, and any change to access rights, is saved as a change awaiting approval and applied only when
    another administrator approves it. Nobody approves their own request. An administrator cannot ask for a change to
-   their own details or rights, nor approve one – unless there are only two administrators, when the other one asks
+   their own details or rights, nor approve one, unless there are only two administrators, when the other one asks
    and they approve. Unlocking, setting or resetting a password, activating and deactivating users need no approval. */
 
 const Approvals = {
@@ -49,10 +49,11 @@ const Approvals = {
   },
 
   /* ---------- four eyes on amendments ---------- */
-  CONTROLLED: ['name', 'email', 'username', 'role', 'branchId', 'extraBranchIds'],
-  FIELD_LABEL: { name: 'Name', email: 'Email', username: 'Username', role: 'Role', branchId: 'Branch', extraBranchIds: 'Further branches' },
-  fieldKey(k, v) { return k === 'extraBranchIds' ? JSON.stringify((Array.isArray(v) ? v.filter(Boolean).map(String) : []).sort()) : String(v ?? ''); },
+  CONTROLLED: ['name', 'email', 'username', 'role', 'branchId', 'extraBranchIds', 'mfaRequired'],
+  FIELD_LABEL: { name: 'Name', email: 'Email', username: 'Username', role: 'Role', branchId: 'Branch', extraBranchIds: 'Further branches', mfaRequired: 'Two-step sign-in' },
+  fieldKey(k, v) { if (k === 'mfaRequired') return v === true ? '1' : ''; return k === 'extraBranchIds' ? JSON.stringify((Array.isArray(v) ? v.filter(Boolean).map(String) : []).sort()) : String(v ?? ''); },
   fieldText(k, v) {
+    if (k === 'mfaRequired') return v === true ? 'Required' : 'Optional';
     if (k === 'role') return ROLES[v] || v || '–';
     if (k === 'branchId') return UI.branchName(v) || '–';
     if (k === 'extraBranchIds') return (v || []).map(b => UI.branchName(b)).join(', ') || 'none';
@@ -155,7 +156,7 @@ const Approvals = {
     const me = Store.user();
     if (u.createdBy === me.id && this.needed()) throw new WorkflowError('You created this user, so another administrator must approve them.');
     Object.assign(u, { pendingApproval: false, approvedBy: me.id, approvedByName: me.name, approvedAt: Store.now().toISOString() });
-    Store.audit('USER_APPROVED', null, `${u.name} (${u.username}) – ${ROLES[u.role]}, ${UI.branchName(u.branchId)} approved; created by ${u.createdByName || UI.userName(u.createdBy)}`);
+    Store.audit('USER_APPROVED', null, `${u.name} (${u.username}): ${ROLES[u.role]}, ${UI.branchName(u.branchId)} approved; created by ${u.createdByName || UI.userName(u.createdBy)}`);
     Store.save();
   },
 
@@ -181,7 +182,7 @@ const Approvals = {
       const cell = tr.children[4];
       if (u.rejected) { cell.innerHTML = `${UI.tag('Rejected', 'red')}<br><small>${U.esc(u.rejectReason || '')}</small>`; return; }
       if (u.active === false && u.disabledReason === 'INACTIVE') {
-        cell.innerHTML = `${UI.tag(`Disabled – not used for ${Approvals.INACTIVE_DAYS} days`, 'amber')}<br><small>since ${U.fmtDate(u.disabledAt)}</small>`;
+        cell.innerHTML = `${UI.tag(`Disabled, not used for ${Approvals.INACTIVE_DAYS} days`, 'amber')}<br><small>since ${U.fmtDate(u.disabledAt)}</small>`;
         tr.lastElementChild.querySelector('.btn-row')?.insertAdjacentHTML('afterbegin', `<button class="btn-sm btn-success" data-uact="${u.id}">Activate</button>`);
         return;
       }
@@ -198,7 +199,7 @@ const Approvals = {
       tr.lastElementChild.querySelector('.btn-row')?.insertAdjacentHTML('afterbegin', Approvals.decideButtons(me, p, [u.id], `data-uc="${u.id}" data-uc`));
     });
     const nCh = Approvals.pendingChanges().length, acc = Approvals.accessPending();
-    if (nCh || acc) U.$('#adm').insertAdjacentHTML('afterbegin', `<div class="alert warn" style="margin-bottom:12px"><div>${nCh ? `<b>${nCh} change(s) to users awaiting approval</b> by another administrator. They apply only once approved.` : ''}${acc ? `${nCh ? '<br>' : ''}<b>An access-rights change is awaiting approval</b> (asked for by ${U.esc(acc.byName)}) – <a href="#/admin/access">Administration → Access rights</a>.` : ''}</div></div>`);
+    if (nCh || acc) U.$('#adm').insertAdjacentHTML('afterbegin', `<div class="alert warn" style="margin-bottom:12px"><div>${nCh ? `<b>${nCh} change(s) to users awaiting approval</b> by another administrator. They apply only once approved.` : ''}${acc ? `${nCh ? '<br>' : ''}<b>An access-rights change is awaiting approval</b> (asked for by ${U.esc(acc.byName)}): <a href="#/admin/access">Administration → Access rights</a>.` : ''}</div></div>`);
     U.$$('#adm [data-uc-ok]').forEach(b => b.addEventListener('click', () => {
       try { Approvals.approveUserChange(S.users.find(x => x.id === b.getAttribute('data-uc'))); UI.toast('Change approved and applied.', 'ok'); } catch (e) { UI.error(e); }
       App.render();
@@ -264,5 +265,5 @@ const Approvals = {
 
   const baseLabel = Views.actionLabel.bind(Views);
   Views.actionLabel = x => ({ USER_APPROVED: 'User approved', USER_REJECTED: 'User rejected', USER_CHANGE_REQUESTED: 'User change asked for', USER_CHANGE_APPROVED: 'User change approved',
-    USER_CHANGE_REJECTED: 'User change rejected', ACCESS_CHANGE_REQUESTED: 'Access rights change asked for', ACCESS_CHANGE_REJECTED: 'Access rights change rejected', USER_DISABLED_INACTIVE: 'User disabled – not used for 30 days', USER_REACTIVATED: 'User activated again' })[x] || baseLabel(x);
+    USER_CHANGE_REJECTED: 'User change rejected', ACCESS_CHANGE_REQUESTED: 'Access rights change asked for', ACCESS_CHANGE_REJECTED: 'Access rights change rejected', USER_DISABLED_INACTIVE: 'User disabled, not used for 30 days', USER_REACTIVATED: 'User activated again' })[x] || baseLabel(x);
 })();

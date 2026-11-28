@@ -27,12 +27,12 @@ const Admin = {
       <div class="stack">
         <div class="card"><div class="card-h"><h2>${U.esc(t.name)}</h2><label class="btn-row" style="font-weight:600"><input type="checkbox" id="tp-on" ${t.enabled === false ? '' : 'checked'}> Enabled</label></div>
           <div class="card-b">
-            <p class="muted" style="margin-top:0">Sent when: ${U.esc(t.trigger)} · Audience: ${U.esc(t.audience)} · ${channels(t)}</p>
+            <p class="muted" style="margin-top:0">Sent when: ${U.esc(t.trigger)}, Audience: ${U.esc(t.audience)}, ${channels(t)}</p>
             <h3 style="margin-bottom:8px">Email</h3>
             <label class="f"><span>Subject</span><input id="tp-subject" value="${U.esc(t.subject)}"></label>
             <label class="f" style="margin-top:10px"><span>Email text</span><textarea id="tp-body" rows="12">${U.esc(t.body)}</textarea><div class="hint">Shown inside the email layout set in <a href="#/admin/branding">Branding</a> (logo, colours, footer).${client ? ' The no-reply footer from Bank &amp; branches is added below it.' : ''}</div></label>
             ${client ? `<h3 style="margin:16px 0 8px">SMS</h3>
-              <label class="f"><span>SMS text</span><textarea id="tp-sms" rows="4">${U.esc(Messaging.smsTemplate(sel, t))}</textarea><div class="hint" id="tp-sms-count"></div><div class="hint">Sent to every phone number on the application. Plain text only; keep to 160 plain characters (no – or curly quotes) for one SMS. Placeholders work here too.</div></label>
+              <label class="f"><span>SMS text</span><textarea id="tp-sms" rows="4">${U.esc(Messaging.smsTemplate(sel, t))}</textarea><div class="hint" id="tp-sms-count"></div><div class="hint">Sent to every phone number on the application. Plain text only; keep to 160 plain characters (no, or curly quotes) for one SMS. Placeholders work here too.</div></label>
               <div class="btn-row" style="margin-top:6px"><button class="btn-sm" id="tp-sms-std">Use the standard SMS text</button></div>`
             : '<div class="alert info" style="margin-top:14px"><div>Staff get this by email and in their inbox in the system. No SMS is sent to staff.</div></div>'}
             <div style="margin-top:12px"><small>Click a placeholder to insert it at the cursor:</small><div class="vars" style="margin-top:4px">${TEMPLATE_VARS.map(([k, l]) => `<code title="${U.esc(l)}" data-var="${k}">{{${k}}}</code>`).join('')}</div></div>
@@ -44,7 +44,7 @@ const Admin = {
     const vars = () => (sample ? Engine.vars(sample, { comment: '(comment text)', allocatedAmount: '10,000.00', rate: '1,758.2000', mwkEquivalent: '17,582,000.00', deadline: '16:00 on 21 Oct 2026', paidAmount: '10,000.00', processingStatus: 'Fully paid. This application is now closed.',
       chargesTotal: '87,910.00', chargesText: 'Commission 0.5%', totalToFund: '17,669,910.00',
       userName: 'Grace Banda', username: `grace.banda@${Brand.current.emailDomain}`, resetLink: `${location.origin}${location.pathname}#/reset/…`, expiryMinutes: Store.state.settings.passwordResetMinutes, changedAt: U.fmtDateTime(Store.now()) }) : {});
-    const smsCount = () => { if (U.$('#tp-sms')) U.$('#tp-sms-count').textContent = `As written: ${Messaging.segmentLabel(U.$('#tp-sms').value)} · with sample data: ${Messaging.segmentLabel(Engine.render(U.$('#tp-sms').value, vars()))}`; };
+    const smsCount = () => { if (U.$('#tp-sms')) U.$('#tp-sms-count').textContent = `As written: ${Messaging.segmentLabel(U.$('#tp-sms').value)}, with sample data: ${Messaging.segmentLabel(Engine.render(U.$('#tp-sms').value, vars()))}`; };
     const prev = () => {
       const v = vars();
       if (showing === 'sms' && U.$('#tp-sms')) {
@@ -154,13 +154,17 @@ const Admin = {
   users() {
     const S = Store.state;
     const status = u => u.active === false ? UI.tag('Inactive', 'grey') : u.locked ? UI.tag('Locked', 'red') : UI.tag('Active', 'green');
+    // Two-step sign-in exists only with the server (Live / Universal): optional, or required for a user by an administrator.
+    const hasMfa = typeof Live !== 'undefined';
+    const mfaTag = u => !hasMfa ? '' : u.mfaEnabled ? `<br>${UI.tag(u.mfaRequired ? '2-step on, required' : '2-step on', 'green')}`
+      : u.mfaRequired ? `<br>${UI.tag('2-step required, not set up yet', 'amber')}` : '';
     U.$('#adm').innerHTML = `<div class="alert info" style="margin-bottom:12px"><div>Users sign in with their username and password. New users get a <b>temporary password</b> from you and must change it at first sign-in. Users can reset a forgotten password with an emailed link while their account is not locked. <b>A locked account is unlocked or reset only by an administrator, and an administrator's only by another administrator</b> (an administrator cannot do their own). If every administrator is locked out, IT recovers one on the database on the server. Accounts lock after ${Auth.maxFailed()} wrong passwords. In production, sign-in would normally use the bank's directory (e.g. Active Directory).</div></div>
       ${S.users.filter(x => x.role === 'ADMIN' && x.active !== false).length < 2 ? '<div class="alert warn" style="margin-bottom:12px"><div><b>Only one active administrator.</b> An administrator\'s password can only be reset by another administrator, so add a second administrator account in case this one is locked out or the password is forgotten.</div></div>' : ''}
       <div class="card"><div class="card-h"><h2>Users</h2><button class="btn-sm btn-primary" data-u="">+ Add user</button></div><div class="card-b tight"><div class="table-wrap"><table>
       <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Status</th><th>Password</th><th>Last sign-in</th><th></th></tr></thead><tbody>
       ${S.users.map(u => `<tr><td><b>${U.esc(u.name)}</b><br><small>${U.esc(u.email)}</small></td><td class="mono">${U.esc(u.username)}</td><td>${ROLES[u.role]}</td><td>${U.esc(UI.branchName(u.branchId))}${(u.extraBranchIds || []).length ? `<br><small>+ ${U.esc(u.extraBranchIds.map(b => UI.branchName(b)).join(', '))}</small>` : ''}</td>
-        <td>${status(u)}${u.failedAttempts && !u.locked ? `<br><small>${u.failedAttempts} failed attempt(s)</small>` : ''}</td>
-        <td>${u.mustChangePassword ? UI.tag('Temporary – must change', 'amber') : `<small>Changed ${U.fmtDate(u.passwordChangedAt)}</small>`}</td>
+        <td>${status(u)}${u.failedAttempts && !u.locked ? `<br><small>${u.failedAttempts} failed attempt(s)</small>` : ''}${mfaTag(u)}</td>
+        <td>${u.mustChangePassword ? UI.tag('Temporary, must change', 'amber') : `<small>Changed ${U.fmtDate(u.passwordChangedAt)}</small>`}</td>
         <td class="nowrap"><small>${u.lastLoginAt ? U.fmtDateTime(u.lastLoginAt) : 'Never'}</small></td>
         <td><div class="btn-row" style="flex-wrap:nowrap"><button class="btn-sm" data-u="${u.id}">Edit</button><button class="btn-sm" data-pw="${u.id}" ${u.id === Store.user().id ? 'disabled title="Your own password must be reset by another administrator. Use Change password to change it."' : ''}>Password…</button>${u.locked ? `<button class="btn-sm btn-success" data-unlock="${u.id}">Unlock</button>` : ''}</div></td></tr>`).join('')}
       </tbody></table></div></div></div>`;
@@ -179,13 +183,15 @@ const Admin = {
           <label class="f"><span>Email <b class="req">*</b></span><input name="email" type="email" value="${U.esc(u.email || '')}"></label>
           <label class="f"><span>Username <b class="req">*</b></span><input name="username" value="${U.esc(u.username || '')}" placeholder="Defaults to the email"></label>
           <label class="f"><span>Role</span><select name="role">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <label class="f"><span>Branch</span><select name="branchId">${S.branches.map(b => `<option value="${b.id}" ${u.branchId === b.id ? 'selected' : ''}>${U.esc(b.code)} · ${U.esc(b.name)}</option>`).join('')}</select></label>
-          <div class="f span-all" id="xb-box"><span>Further branches <small class="muted">(inputters and authorisers – they work for each, as for their own branch)</small></span>
-            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;max-height:140px;overflow:auto">${S.branches.map(b => `<label class="btn-row" style="gap:5px"><input type="checkbox" data-xb value="${b.id}" ${(u.extraBranchIds || []).includes(b.id) ? 'checked' : ''}> ${U.esc(b.code)} · ${U.esc(b.name)}</label>`).join('')}</div></div>
+          <label class="f"><span>Branch</span><select name="branchId">${S.branches.map(b => `<option value="${b.id}" ${u.branchId === b.id ? 'selected' : ''}>${U.esc(b.code)} ${U.esc(b.name)}</option>`).join('')}</select></label>
+          <div class="f span-all" id="xb-box"><span>Further branches <small class="muted">(inputters and authorisers, they work for each, as for their own branch)</small></span>
+            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;max-height:140px;overflow:auto">${S.branches.map(b => `<label class="btn-row" style="gap:5px"><input type="checkbox" data-xb value="${b.id}" ${(u.extraBranchIds || []).includes(b.id) ? 'checked' : ''}> ${U.esc(b.code)} ${U.esc(b.name)}</label>`).join('')}</div></div>
           <label class="f"><span>Status</span><select name="active"><option value="1" ${u.active !== false ? 'selected' : ''}>Active</option><option value="0" ${u.active === false ? 'selected' : ''}>Inactive</option></select></label>
+          ${hasMfa ? `<label class="span-all" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-mfa ${u.mfaRequired ? 'checked' : ''} style="margin-top:3px"> <span><b>Require two-step sign-in</b><br><small class="muted">The user must set up an authenticator app at their next sign-in and cannot switch it off. Without this, two-step sign-in is optional: users can switch it on themselves.${u.mfaEnabled ? ' This user has already set it up.' : ''}</small></span></label>` : ''}
           ${isNew ? pwFields('Temporary password') : ''}</div>`,
         actions: [{ label: 'Save', onClick: async el => {
           const d = UI.formData(el);
+          if (hasMfa) d.mfaRequired = !!el.querySelector('[data-mfa]')?.checked;
           d.extraBranchIds = ['INPUTTER', 'AUTHORISER'].includes(d.role) ? [...el.querySelectorAll('[data-xb]:checked')].map(x => x.value).filter(b => b !== d.branchId) : [];
           d.name = d.name.trim(); d.email = d.email.trim(); d.username = (d.username.trim() || d.email).toLowerCase();
           if (!d.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { UI.toast('Name and a valid email are required.', 'error'); return false; }
@@ -209,7 +215,7 @@ const Admin = {
             if (waits) { Store.save(); App.render(); UI.toast(`Saved. The change to ${u.name} waits for another administrator's approval.`, 'ok'); return; }
             Object.assign(u, d);
           }
-          Store.audit('USER_SAVED', null, `${d.name} (${d.username}) – ${ROLES[d.role]}, ${UI.branchName(d.branchId)}${d.extraBranchIds.length ? ` and ${d.extraBranchIds.map(b => UI.branchName(b)).join(', ')}` : ''}${d.active ? '' : ', inactive'}`);
+          Store.audit('USER_SAVED', null, `${d.name} (${d.username}): ${ROLES[d.role]}, ${UI.branchName(d.branchId)}${d.extraBranchIds.length ? ` and ${d.extraBranchIds.map(b => UI.branchName(b)).join(', ')}` : ''}${d.active ? '' : ', inactive'}${d.mfaRequired ? ', two-step sign-in required' : ''}`);
           Store.save(); App.render();
           if (isNew) UI.toast(Approvals.needed() && S.users.find(x => x.username === d.username)?.pendingApproval ? `${d.name} created and waiting for another administrator's approval. They cannot sign in until approved.` : `${d.name} created. Give them the temporary password; they must change it at first sign-in.`, 'ok');
         } }],
@@ -219,7 +225,7 @@ const Admin = {
     U.$$('#adm [data-pw]').forEach(btn => btn.addEventListener('click', () => {
       const u = S.users.find(x => x.id === btn.dataset.pw);
       UI.modal({
-        title: `Password – ${u.name}`,
+        title: `Password: ${u.name}`,
         body: `<div class="radio-row" style="margin-bottom:12px">
             <label class="radio-card"><input type="radio" name="how" value="TEMP" checked><span><b>Set a temporary password</b><small>You give it to the user; they must change it at next sign-in. Also unlocks the account.</small></span></label>
             <label class="radio-card"><input type="radio" name="how" value="LINK"><span><b>Email a reset link</b><small>Sends a single-use link to ${U.esc(u.email)} (valid ${S.settings.passwordResetMinutes} minutes).</small></span></label></div>
@@ -283,7 +289,7 @@ const Admin = {
       const offsets = d.reconPreDueOffsets.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
       const expiryDays = d.expiryAlertDays.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
       if ([n('perDiemUSD'), n('ticketThresholdUSD'), n('reconDays'), n('reconOverdueEveryDays'), n('travelWeeklyEveryDays'), n('fundingReminderHours'), n('agingDays'), n('agingRepeatDays'), n('maxFailedLogins'), n('passwordResetMinutes'), n('sessionTimeoutMinutes')].some(x => !(x > 0)) || !(n('passwordMinLength') >= 8) || !offsets.length || !expiryDays.length || !/^\d\d:\d\d$/.test(d.fundingCutoff)) {
-        UI.toast('Check the values – numbers must be greater than zero.', 'error'); return;
+        UI.toast('Check the values, numbers must be greater than zero.', 'error'); return;
       }
       Object.assign(s, {
         perDiemUSD: n('perDiemUSD'), ticketThresholdUSD: n('ticketThresholdUSD'), fundingCutoff: d.fundingCutoff, reconDays: n('reconDays'), unreconciledBlock: d.unreconciledBlock || 'ANY',
@@ -320,21 +326,21 @@ const Admin = {
       ['background', 'Outer background', 'Around the message', k => [k.background, k.outside]],
       ['card', 'Message background', 'Behind the message text', k => [k.card, k.text]],
       ['text', 'Message text', 'Made darker or lighter automatically if hard to read', k => [k.card, k.text]],
-      ['header', 'Title bar', 'Subject line under the logo · automatic = main colour', k => [k.header, k.headerText]],
+      ['header', 'Title bar', 'Subject line under the logo, automatic = main colour', k => [k.header, k.headerText]],
       ['button', 'Links & buttons', 'Automatic = main colour', k => [k.button, k.buttonText]],
       ['footer', 'Footer', 'No-reply notice and branch contacts', k => [k.footer, k.footerText]],
     ];
     const at = (o, p) => p.split('.').reduce((x, k) => x[k], o);
     const put = (p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((x, k) => x[k], draft)[last] = v; };
     const canAuto = p => at(BRAND_DEFAULTS, p) === '';
-    const chip = (r, min = 4.5) => `<span class="contrast ${r >= min ? 'ok' : 'low'}" title="Text contrast ${r.toFixed(1)}:1 – readable text needs at least ${min}:1 (WCAG AA)">${r >= min ? '✓' : '⚠'} ${r.toFixed(1)}:1</span>`;
+    const chip = (r, min = 4.5) => `<span class="contrast ${r >= min ? 'ok' : 'low'}" title="Text contrast ${r.toFixed(1)}:1, readable text needs at least ${min}:1 (WCAG AA)">${r >= min ? '✓' : '⚠'} ${r.toFixed(1)}:1</span>`;
     const swatch = (p, label, hint) => `<div class="swatch-row" data-row="${p}"><div class="lbl"><b>${label}</b><small>${hint}</small></div>
       <input type="color" data-path="${p}" aria-label="${U.esc(label)}"><input class="mono" data-hex="${p}" maxlength="7" aria-label="${U.esc(label)} (hex)">
       <div class="btn-row" style="gap:6px;flex-wrap:nowrap"><span data-chip="${p}"></span>${canAuto(p) ? `<label class="auto"><input type="checkbox" data-auto="${p}"> Automatic</label>` : ''}</div></div>`;
     const field = (k, label, hint = '') => `<label class="f"><span>${label}</span><input data-b="${k}" value="${U.esc(draft[k])}">${hint ? `<div class="hint">${hint}</div>` : ''}</label>`;
 
     U.$('#adm').innerHTML = `
-      <div class="alert info" style="margin-bottom:12px"><div>Present the system in a client's name, logo and colours – from the sign-in screen to every page, email and SMS. Changes preview on this page at once; <b>Save branding</b> applies them for every user. Text colours are chosen automatically so every view stays readable; the ✓ ratios show the text contrast (4.5:1 or more is readable). The starting values come from <span class="mono">${BRAND_FILE}</span>; the logo and image files are at the bottom of this page.</div></div>
+      <div class="alert info" style="margin-bottom:12px"><div>Present the system in a client's name, logo and colours, from the sign-in screen to every page, email and SMS. Changes preview on this page at once; <b>Save branding</b> applies them for every user. Text colours are chosen automatically so every view stays readable; the ✓ ratios show the text contrast (4.5:1 or more is readable). The starting values come from <span class="mono">${BRAND_FILE}</span>; the logo and image files are at the bottom of this page.</div></div>
       <div class="cols">
         <div class="stack">
           <div class="card"><div class="card-h"><h2>Name</h2></div><div class="card-b grid g2">
@@ -365,8 +371,8 @@ const Admin = {
             <p class="muted" style="margin:10px 0 0;font-size:12.5px">SMS are plain text and carry no colours; their wording is set per template in <a href="#/admin/templates">Notification templates</a> and starts with the client name.</p>
           </div></div>
           <div class="card"><div class="card-h"><h2>Logo and icon</h2></div><div class="card-b grid g2">
-            <label class="f"><span>Logo – wide, shown on the logo band (SVG or PNG, max 400 KB)</span><input type="file" data-file="logo" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg"></label>
-            <label class="f"><span>Browser-tab icon – square (SVG or PNG, max 100 KB)</span><input type="file" data-file="icon" accept=".svg,.png,image/svg+xml,image/png"></label>
+            <label class="f"><span>Logo, wide, shown on the logo band (SVG or PNG, max 400 KB)</span><input type="file" data-file="logo" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg"></label>
+            <label class="f"><span>Browser-tab icon, square (SVG or PNG, max 100 KB)</span><input type="file" data-file="icon" accept=".svg,.png,image/svg+xml,image/png"></label>
             <div class="span-all btn-row"><button class="btn-sm" id="br-logo-default">Use the default logo and icon</button></div>
           </div></div>
           <div class="btn-row"><button class="btn-primary" id="br-save">Save branding</button><button id="br-discard">Discard changes</button><button class="btn-danger" id="br-reset">Reset to defaults…</button>
@@ -383,7 +389,7 @@ const Admin = {
     const sampleMail = () => {
       const m = [...(S.outbox || [])].reverse().find(x => x.channel === 'Email' && x.audience === 'Client');
       if (m) { const footer = Messaging.clientFooter(m); return { subject: m.subject, body: footer && m.body.endsWith(footer) ? m.body.slice(0, -footer.length).trim() : m.body, footer }; }
-      return { subject: 'Foreign currency allocated – please fund your account', footer: Engine.render(S.bank.noReplyFooter, { branchName: 'City Centre branch', branchPhone: '+000 000 000', branchEmail: `citycentre@${draft.emailDomain}` }).trim(),
+      return { subject: 'Foreign currency allocated, please fund your account', footer: Engine.render(S.bank.noReplyFooter, { branchName: 'City Centre branch', branchPhone: '+000 000 000', branchEmail: `citycentre@${draft.emailDomain}` }).trim(),
         body: `Dear Customer,\n\nWe are pleased to advise that USD 10,000.00 has been allocated to your application FX2026-00012.\n\nPlease ensure your account is funded by 16:00 today.\n\nYours faithfully,\n${draft.bankName}` };
     };
     // Colour pickers and hex boxes show the colour in use (the worked-out one when "Automatic" is ticked).
@@ -414,7 +420,7 @@ const Admin = {
       });
       root.querySelector('[data-chip="theme.logoBand"]').innerHTML = '';
       root.querySelectorAll('[data-edit]').forEach(b => b.classList.toggle('on', b.dataset.edit === editMode));
-      U.$('#br-editing').textContent = `Editing the ${editMode} mode colours – the whole page is previewing ${editMode} mode.`;
+      U.$('#br-editing').textContent = `Editing the ${editMode} mode colours, the whole page is previewing ${editMode} mode.`;
     };
     let mailTimer = null;
     const preview = () => {
@@ -436,7 +442,7 @@ const Admin = {
             </div></div></div>
         <div style="background:var(--login-bg);border-radius:10px;padding:14px;margin-top:10px;text-align:center">
           <div style="background:var(--card);color:var(--surface-ink);border-radius:8px;display:inline-block;min-width:150px;overflow:hidden;text-align:left"><div style="background:var(--logo-band);padding:6px 8px"><img src="${e(draft.logo)}" alt="" style="max-height:22px;max-width:120px;display:block"></div><div style="padding:6px 8px 8px"><b>Sign in</b><div style="height:14px;border:1px solid var(--input-line);background:var(--input-bg);border-radius:4px;margin-top:4px"></div></div></div>
-          <div style="color:var(--login-fg3);font-size:11px;margin-top:6px">Sign-in screen · ${e(draft.productName)}</div></div>
+          <div style="color:var(--login-fg3);font-size:11px;margin-top:6px">Sign-in screen, ${e(draft.productName)}</div></div>
         <p class="muted" style="margin-bottom:0;font-size:12px">The whole page behind you is previewing these settings too.</p>`;
       U.$('#br-state').textContent = JSON.stringify(Brand.merge(S.branding)) === JSON.stringify(draft) ? 'Saved' : 'Not saved yet';
       refresh();
@@ -511,7 +517,7 @@ const Admin = {
     });
     U.$('#br-discard').addEventListener('click', () => Admin.branding());
     U.$('#br-reset').addEventListener('click', async () => {
-      if (await UI.confirm('Reset branding?', '<p>Go back to the defaults in <span class="mono">brand/brand.js</span> for every user – names, logo, screen colours for both modes and the email layout?</p>', 'Reset', 'btn-danger')) save({}, 'Branding reset to the defaults.');
+      if (await UI.confirm('Reset branding?', '<p>Go back to the defaults in <span class="mono">brand/brand.js</span> for every user, names, logo, screen colours for both modes and the email layout?</p>', 'Reset', 'btn-danger')) save({}, 'Branding reset to the defaults.');
     });
     U.$('#br-download').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
@@ -551,9 +557,9 @@ const Admin = {
         const use = a.preview ? `<button class="btn-sm" data-use="logo" data-url="${U.esc(url)}" data-name="${U.esc(a.name)}">Use as logo</button><button class="btn-sm" data-use="icon" data-url="${U.esc(url)}" data-name="${U.esc(a.name)}">Use as icon</button>` : '';
         return `<div style="border:1px solid var(--line);border-radius:8px;padding:12px">
           <div style="height:130px;display:grid;place-items:center;border-radius:8px;margin-bottom:10px;background:${a.dark ? '#0a0d14' : '#ffffff'};border:1px solid var(--line-2)">
-            ${a.preview ? `<img src="${url}" alt="${U.esc(a.name)}" style="max-width:90%;max-height:110px">` : `<span style="color:#8fa3cc">${U.esc(a.size)} · no preview</span>`}</div>
+            ${a.preview ? `<img src="${url}" alt="${U.esc(a.name)}" style="max-width:90%;max-height:110px">` : `<span style="color:#8fa3cc">${U.esc(a.size)}, no preview</span>`}</div>
           <b>${U.esc(a.name)}</b><div class="muted" style="font-size:12.5px">${U.esc(a.use)}</div>
-          <div class="mono muted" style="margin:6px 0 10px;overflow-wrap:anywhere">${U.esc(a.file)} · ${U.esc(a.size)}</div>
+          <div class="mono muted" style="margin:6px 0 10px;overflow-wrap:anywhere">${U.esc(a.file)}, ${U.esc(a.size)}</div>
           <div class="btn-row"><a class="btn btn-sm" href="${url}" target="_blank" rel="noopener">Open</a><a class="btn btn-sm" href="${url}" download>⇩ Download</a>${use}</div>
         </div>`;
       }).join('')}</div>`;
@@ -581,7 +587,7 @@ const Admin = {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `forex-data-${U.dayKey(Store.now())}.json`; a.click();
     });
     U.$("#dd-load")?.addEventListener('click', async () => {
-      if (!await UI.confirm('Load test data?', '<p>About 660 test applications across all types, branches and stages, and about 40 test users, <b>replace everything in this browser</b>. Other browsers are not affected.</p><p>A <b>full backup is taken automatically first</b> (to the backup destinations – by default a download).</p>', 'Back up & load', 'btn-danger')) return;
+      if (!await UI.confirm('Load test data?', '<p>About 660 test applications across all types, branches and stages, and about 40 test users, <b>replace everything in this browser</b>. Other browsers are not affected.</p><p>A <b>full backup is taken automatically first</b> (to the backup destinations, by default a download).</p>', 'Back up & load', 'btn-danger')) return;
       let bk;
       try { bk = await Backups.run('Automatic backup before loading the test data', 'MANUAL'); } catch (e) { bk = { ok: false, error: e.message }; }
       if (!bk.ok && !await UI.confirm('Backup did not complete', `<p>The automatic backup failed: ${U.esc(String(bk.error || 'see the backup log').replace(/\.+$/, ''))}.</p><p>Load anyway, without a backup?</p>`, 'Load without backup', 'btn-danger')) return;
@@ -594,7 +600,7 @@ const Admin = {
       location.hash = '#/dashboard'; App.render();
     });
     U.$('#dd-reset').addEventListener('click', async () => {
-      if (!await UI.confirm('Reset demo data?', '<p>This replaces everything in this browser with fresh sample data, including uploaded files and the clock.</p><p>A <b>full backup is taken automatically first</b> (to the backup destinations – by default a download), so the data can be restored under End of day / backups → Backups → Restore if this was a mistake.</p>', 'Back up & reset', 'btn-danger')) return;
+      if (!await UI.confirm('Reset demo data?', '<p>This replaces everything in this browser with fresh sample data, including uploaded files and the clock.</p><p>A <b>full backup is taken automatically first</b> (to the backup destinations, by default a download), so the data can be restored under End of day / backups → Backups → Restore if this was a mistake.</p>', 'Back up & reset', 'btn-danger')) return;
       // Automatic backup before the data is replaced, in case the reset was started by mistake.
       let bk;
       try { bk = await Backups.run('Automatic backup before resetting the demo data', 'MANUAL'); } catch (e) { bk = { ok: false, error: e.message }; }

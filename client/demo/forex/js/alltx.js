@@ -7,13 +7,13 @@
 
 const ALLTX_RECON = [
   ['', 'All transactions'],
-  ['ADV', 'Advance payments – all'],
-  ['ADV_REC', 'Advance – reconciled'],
-  ['ADV_UNREC', 'Advance – not reconciled'],
-  ['ADV_OVERDUE', 'Advance – reconciliation overdue'],
-  ['ADV_REVIEW', 'Advance – documents under review'],
-  ['ADV_DECLINED', 'Advance – declined by Exchange Control'],
-  ['ADV_UNPAID', 'Advance – not yet fully paid'],
+  ['ADV', 'Advance payments, all'],
+  ['ADV_REC', 'Advance, reconciled'],
+  ['ADV_UNREC', 'Advance, not reconciled'],
+  ['ADV_OVERDUE', 'Advance, reconciliation overdue'],
+  ['ADV_REVIEW', 'Advance, documents under review'],
+  ['ADV_DECLINED', 'Advance, declined by Exchange Control'],
+  ['ADV_UNPAID', 'Advance, not yet fully paid'],
   ['OTHER', 'All except advance payments'],
 ];
 
@@ -82,7 +82,7 @@ const AllTx = {
           <div class="kpi green"><div class="v">${U.num(paidUsd, 0)}</div><div class="l">Paid ≈ USD</div></div>
           <div class="kpi amber"><div class="v">${adv.filter(a => a.recon && a.recon.status !== 'RECONCILED').length} / ${adv.filter(a => a.recon?.status === 'RECONCILED').length}</div><div class="l">Advance not reconciled / reconciled</div></div>
         </div>
-        <div class="card"><div class="card-h"><h2>Transactions</h2><small>${rows.length > shown.length ? `First ${shown.length} of ${rows.length} shown – export for all` : ''}</small></div><div class="card-b tight"><div class="table-wrap"><table>
+        <div class="card"><div class="card-h"><h2>Transactions</h2><small>${rows.length > shown.length ? `First ${shown.length} of ${rows.length} shown, export for all` : ''}</small></div><div class="card-b tight"><div class="table-wrap"><table>
           <thead><tr><th>Applied</th><th>Reference</th><th>Client</th><th>Type</th><th>Branch</th><th class="num">Amount</th><th class="num">Paid</th><th>Status</th><th>Reconciliation</th><th>Due</th><th>Reconciled</th></tr></thead>
           <tbody>${shown.map(a => { const t = Engine.totals(a), r = a.recon, od = r && r.status !== 'RECONCILED' && r.dueDate < today;
             return `<tr><td class="nowrap">${U.fmtDate(Engine.appliedAt(a))}</td><td>${Engine.can('view', a) ? `<a class="mono" href="#/app/${a.id}">${e(a.ref)}</a>` : `<span class="mono">${e(a.ref)}</span>`}</td>
@@ -97,7 +97,7 @@ const AllTx = {
       root.querySelector('#ax-q').addEventListener('input', ev => { f.q = ev.target.value; draw(); const n = root.querySelector('#ax-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
       Export.attach(root, () => ({
         title: 'All transactions',
-        subtitle: [ALLTX_RECON.find(x => x[0] === f.recon)[1], f.type ? UI.typeLabel(f.type) : '', f.status ? STATUS[f.status].label : '', f.basis === 'any' ? 'any date' : `${f.basis} ${pb.label}`].filter(Boolean).join(' · '),
+        subtitle: [ALLTX_RECON.find(x => x[0] === f.recon)[1], f.type ? UI.typeLabel(f.type) : '', f.status ? STATUS[f.status].label : '', f.basis === 'any' ? 'any date' : `${f.basis} ${pb.label}`].filter(Boolean).join(', '),
         filename: 'all_transactions',
         sections: [{ heading: 'Transactions',
           columns: [{ label: 'Applied' }, { label: 'Reference' }, { label: 'Client' }, { label: 'Account' }, { label: 'Type' }, { label: 'Branch' }, { label: 'Beneficiary' }, { label: 'Country' }, { label: 'Currency' }, { label: 'Amount', num: 2 }, { label: 'Allocated', num: 2 }, { label: 'Paid', num: 2 }, { label: 'USD equivalent', num: 2 }, { label: 'Charges (MWK)', num: 2 }, { label: 'Status' }, { label: 'Payment ref' }, { label: 'Reconciliation' }, { label: 'Reconciliation due' }, { label: 'Reconciled' }],

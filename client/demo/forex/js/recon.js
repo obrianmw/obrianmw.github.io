@@ -33,43 +33,43 @@ RECON_DOCS.forEach(([code, label]) => { DOC_TYPES[code] = label; });
 
 Object.assign(DEFAULT_TEMPLATES, {
   RECON_SUBMITTED_INTERNAL: {
-    name: 'Reconciliation – documents to review', audience: 'Staff', trigger: 'Inputter submits reconciliation documents (to the branch authorisers)',
+    name: 'Reconciliation, documents to review', audience: 'Staff', trigger: 'Inputter submits reconciliation documents (to the branch authorisers)',
     subject: '[Forex] Reconciliation documents for {{ref}} to review',
     body: 'Dear Authoriser,\n\nReconciliation documents for advance payment {{ref}} ({{customerName}}, {{currency}} {{amount}}) were submitted by {{submittedBy}} and are waiting for your review.\n\n{{comment}}\n\nForex Applications',
   },
   RECON_RETURNED_INTERNAL: {
-    name: 'Reconciliation – returned by authoriser', audience: 'Staff', trigger: 'Authoriser rejects reconciliation documents (to the inputter who submitted)',
+    name: 'Reconciliation, returned by authoriser', audience: 'Staff', trigger: 'Authoriser rejects reconciliation documents (to the inputter who submitted)',
     subject: '[Forex] Reconciliation of {{ref}} returned',
     body: 'Dear {{inputterName}},\n\nThe reconciliation documents for advance payment {{ref}} ({{customerName}}) were returned by the authoriser:\n\n{{comment}}\n\nPlease correct them and submit again.\n\nForex Applications',
   },
   RECON_RECEIVED_CLIENT: {
-    name: 'Reconciliation – documents received', audience: 'Client', trigger: 'Authoriser authorises the reconciliation documents',
-    subject: 'Documents received – advance payment {{ref}}',
+    name: 'Reconciliation, documents received', audience: 'Client', trigger: 'Authoriser authorises the reconciliation documents',
+    subject: 'Documents received, advance payment {{ref}}',
     body: 'Dear {{customerName}},\n\nWe acknowledge receipt of the import documents for advance payment {{ref}} ({{currency}} {{amount}}). They are now being reviewed by Exchange Control, and we will confirm once the payment has been reconciled.\n\nYours faithfully,\n{{bankName}}',
   },
   RECON_REVIEW_INTERNAL: {
-    name: 'Reconciliation – for Exchange Control', audience: 'Staff', trigger: 'Authoriser authorises the reconciliation documents (to Exchange Control)',
+    name: 'Reconciliation, for Exchange Control', audience: 'Staff', trigger: 'Authoriser authorises the reconciliation documents (to Exchange Control)',
     subject: '[Forex] Reconciliation of {{ref}} for final checks',
     body: 'Dear Exchange Control,\n\nReconciliation documents for advance payment {{ref}} ({{customerName}}, {{currency}} {{amount}}, {{branchName}}) have been authorised and are ready for your final checks.\n\n{{comment}}\n\nForex Applications',
   },
   RECON_DECLINED_INTERNAL: {
-    name: 'Reconciliation – declined by Exchange Control', audience: 'Staff', trigger: 'Exchange Control declines a reconciliation (to the inputter and authoriser)',
+    name: 'Reconciliation, declined by Exchange Control', audience: 'Staff', trigger: 'Exchange Control declines a reconciliation (to the inputter and authoriser)',
     subject: '[Forex] Reconciliation of {{ref}} declined by Exchange Control',
     body: 'Dear colleague,\n\nExchange Control declined the reconciliation of advance payment {{ref}} ({{customerName}}):\n\n{{comment}}\n\nYou can send the client an alert from the reconciliation page and resubmit when the client brings the documents.\n\nForex Applications',
   },
   RECON_BRANCH_INTERNAL: {
-    name: 'Reconciliation – handled at another branch', audience: 'Staff', trigger: 'Another branch submits or authorises reconciliation documents (to the branch that owns the application)',
-    subject: '[Forex] Reconciliation of {{ref}} – {{step}}',
+    name: 'Reconciliation, handled at another branch', audience: 'Staff', trigger: 'Another branch submits or authorises reconciliation documents (to the branch that owns the application)',
+    subject: '[Forex] Reconciliation of {{ref}}: {{step}}',
     body: 'Dear {{branchName}},\n\nThe reconciliation of your advance payment {{ref}} ({{customerName}}, {{currency}} {{amount}}) is being handled at {{handlingBranch}}:\n\n{{step}} by {{actor}}.\n\n{{comment}}\n\nYou can follow it on the Reconciliation page.\n\nForex Applications',
   },
   RECONCILED_BRANCH_INTERNAL: {
-    name: 'Reconciliation – reconciled (to branch)', audience: 'Staff', trigger: 'Exchange Control reconciles an advance payment (to the owning branch, and the branch that submitted the documents if different)',
+    name: 'Reconciliation, reconciled (to branch)', audience: 'Staff', trigger: 'Exchange Control reconciles an advance payment (to the owning branch, and the branch that submitted the documents if different)',
     subject: '[Forex] {{ref}} reconciled and closed',
     body: 'Dear colleague,\n\nAdvance payment {{ref}} ({{customerName}}, {{currency}} {{amount}}) of {{branchName}} has been reconciled and closed by Exchange Control ({{actor}}).\n\nDocuments submitted at {{handlingBranch}}.\n\n{{comment}}\n\nForex Applications',
   },
   RECON_DECLINED_CLIENT: {
-    name: 'Reconciliation – declined (alert to client)', audience: 'Client', trigger: 'Inputter or authoriser alerts the client after Exchange Control declines',
-    subject: 'Advance payment {{ref}} – further documents required',
+    name: 'Reconciliation, declined (alert to client)', audience: 'Client', trigger: 'Inputter or authoriser alerts the client after Exchange Control declines',
+    subject: 'Advance payment {{ref}}, further documents required',
     body: 'Dear {{customerName}},\n\nThe documents submitted to reconcile advance payment {{ref}} ({{currency}} {{amount}}) could not be accepted:\n\n{{comment}}\n\nPlease bring the required documents to {{branchName}}. The reconciliation was due on {{reconDate}}.\n\nYours faithfully,\n{{bankName}}',
   },
 });
@@ -80,7 +80,7 @@ DEFAULT_TEMPLATES.RECONCILED_CLIENT = Object.assign({}, DEFAULT_TEMPLATES.RECONC
 /* Advance payments not yet due for reconciliation belong to their branch: other branches see them only once they are
    overdue. Treasury, Exchange Control and Administrators (this right) see every branch's, at any stage. */
 ACCESS_FIXED.push(
-  ['view.reconAllBranches', 'Views', 'Reconciliation – all branches before the due date', 'See every branch\'s advance payments awaiting reconciliation, including those not yet due, in every view (reconciliation, reports, dashboard, application pages). Without this, a user sees another branch\'s items only once they are overdue.', ['TREASURY', 'EC', 'ADMIN']],
+  ['view.reconAllBranches', 'Views', 'Reconciliation, all branches before the due date', 'See every branch\'s advance payments awaiting reconciliation, including those not yet due, in every view (reconciliation, reports, dashboard, application pages). Without this, a user sees another branch\'s items only once they are overdue.', ['TREASURY', 'EC', 'ADMIN']],
 );
 
 const Recon = {
@@ -113,7 +113,7 @@ const Recon = {
   },
   bindExtra(root, f, redraw) { root.querySelectorAll('[data-xf]').forEach(sel => sel.addEventListener('change', e => { f[sel.dataset.xf] = e.target.value; redraw(); })); },
   extraLabel(f) {
-    return [f.type ? UI.typeLabel(f.type) : '', f.ccy ? `in ${f.ccy}` : '', f.acct ? `account currency ${f.acct}` : '', f.acctType ? ACCOUNT_TYPES[f.acctType] : ''].filter(Boolean).map(x => ` · ${x}`).join('');
+    return [f.type ? UI.typeLabel(f.type) : '', f.ccy ? `in ${f.ccy}` : '', f.acct ? `account currency ${f.acct}` : '', f.acctType ? ACCOUNT_TYPES[f.acctType] : ''].filter(Boolean).map(x => `, ${x}`).join('');
   },
   /* Treasury, Exchange Control and Administrators start on the whole bank; branch staff on their own branch. */
   defaultBranch(u = Store.user()) { return Access.has(u, 'view.reconAllBranches') ? '' : 'mine'; },
@@ -186,7 +186,7 @@ const Recon = {
     this.need(this.can('authorise', app), 'You cannot authorise this reconciliation (own branch only, and not your own submission).');
     const u = Store.user(), r = app.recon;
     Object.assign(r, { status: 'REVIEW', reviewedAt: Store.now().toISOString(), reviewedBy: u.id });
-    this.log(app, 'Authorised – sent to Exchange Control', comment);
+    this.log(app, 'Authorised, sent to Exchange Control', comment);
     Engine.touch(app);
     Store.audit('RECON_AUTHORISED', app, 'Reconciliation documents authorised and sent to Exchange Control');
     Engine.notify('RECON_RECEIVED_CLIENT', app, ['client']);
@@ -200,7 +200,7 @@ const Recon = {
     this.need(comment?.trim(), 'A comment is required when rejecting.');
     const r = app.recon;
     r.status = 'RETURNED';
-    this.log(app, 'Rejected by authoriser – returned to inputter', comment);
+    this.log(app, 'Rejected by authoriser, returned to inputter', comment);
     Engine.touch(app);
     Store.audit('RECON_RETURNED', app, `Reconciliation returned to inputter: ${comment}`);
     Engine.notify('RECON_RETURNED_INTERNAL', app, [{ userId: r.submittedBy }], { comment, inputterName: UI.userName(r.submittedBy) });
@@ -328,20 +328,20 @@ const Recon = {
       </div>
       <div class="toolbar">
         <select id="rc-branch" aria-label="Branch"><option value="mine" ${f.branch === 'mine' ? 'selected' : ''}>${U.esc(Engine.branchesLabel(u))}</option><option value="" ${!f.branch ? 'selected' : ''}>All branches</option>
-          ${Store.state.branches.map(b => `<option value="${b.id}" ${f.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} · ${U.esc(b.name)}</option>`).join('')}</select>
+          ${Store.state.branches.map(b => `<option value="${b.id}" ${f.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} ${U.esc(b.name)}</option>`).join('')}</select>
         <select id="rc-when" aria-label="Due"><option value="">Any due date</option><option value="overdue" ${f.when === 'overdue' ? 'selected' : ''}>Overdue</option><option value="soon" ${f.when === 'soon' ? 'selected' : ''}>Due within 14 days</option></select>
         ${this.extraHtml(f)}
-        <span class="grow"></span><span class="muted">${rows.length} item(s)${f.status === 'action' ? ' · all branches' : ''}</span>${Export.button()}
+        <span class="grow"></span><span class="muted">${rows.length} item(s)${f.status === 'action' ? ', all branches' : ''}</span>${Export.button()}
       </div>
       <div class="card"><div class="card-b tight"><div class="table-wrap"><table>
         <thead><tr><th>Reference</th><th>Client</th><th>Branch</th><th class="num">Amount</th><th>Paid</th><th>Due</th><th>Status</th><th>Last step</th><th></th></tr></thead>
         <tbody>${rows.map(a => {
           const st = this.status(a), last = (a.recon.history || []).slice(-1)[0], od = st !== 'RECONCILED' && a.recon.dueDate < today;
-          return `<tr><td class="mono">${U.esc(a.ref)}</td><td>${U.esc(a.customer.name)}<br><small class="mono">${U.esc(a.customer.account)}${Engine.customerNo(a.customer) ? ` · customer ${U.esc(Engine.customerNo(a.customer))}` : ''}</small></td><td>${U.esc(UI.branchName(a.branchId))}${a.recon.branchId && a.recon.branchId !== a.branchId ? `<br><small>docs at ${U.esc(UI.branchName(a.recon.branchId))}</small>` : ''}</td>
+          return `<tr><td class="mono">${U.esc(a.ref)}</td><td>${U.esc(a.customer.name)}<br><small class="mono">${U.esc(a.customer.account)}${Engine.customerNo(a.customer) ? `, customer ${U.esc(Engine.customerNo(a.customer))}` : ''}</small></td><td>${U.esc(UI.branchName(a.branchId))}${a.recon.branchId && a.recon.branchId !== a.branchId ? `<br><small>docs at ${U.esc(UI.branchName(a.recon.branchId))}</small>` : ''}</td>
             <td class="num">${U.money(a.amount, a.currency)}</td><td class="nowrap">${U.fmtDate(a.closedAt)}</td>
             <td class="nowrap">${U.fmtDate(a.recon.dueDate)}${od ? `<br>${UI.tag(`${U.daysBetween(a.recon.dueDate, today)} days overdue`, 'red')}` : ''}</td>
             <td>${UI.tag(RECON_STATUS[st].label, RECON_STATUS[st].tone)}</td>
-            <td><small>${last ? `${U.esc(last.action)}<br>${U.esc(last.name)} · ${U.fmtDate(last.at)}` : '—'}</small></td>
+            <td><small>${last ? `${U.esc(last.action)}<br>${U.esc(last.name)}, ${U.fmtDate(last.at)}` : '—'}</small></td>
             <td><a class="btn btn-sm" href="#/recon/${a.id}">Open</a></td></tr>`;
         }).join('') || '<tr><td colspan="9" class="empty">Nothing here.</td></tr>'}</tbody>
       </table></div></div></div>`;
@@ -356,7 +356,7 @@ const Recon = {
 
   model(f, rows) {
     return {
-      title: 'Advance payment reconciliation', subtitle: `${f.branch === 'mine' ? UI.branchName(Engine.workingBranch(Store.user())) : f.branch ? UI.branchName(f.branch) : 'All branches'} · ${f.status === 'action' ? 'needs my action' : f.status === 'open' ? 'not reconciled' : f.status === 'all' ? 'all' : RECON_STATUS[f.status]?.label || f.status}${f.when ? ` · ${f.when === 'overdue' ? 'overdue' : 'due within 14 days'}` : ''}${this.extraLabel(f)}`,
+      title: 'Advance payment reconciliation', subtitle: `${f.branch === 'mine' ? UI.branchName(Engine.workingBranch(Store.user())) : f.branch ? UI.branchName(f.branch) : 'All branches'}, ${f.status === 'action' ? 'needs my action' : f.status === 'open' ? 'not reconciled' : f.status === 'all' ? 'all' : RECON_STATUS[f.status]?.label || f.status}${f.when ? `, ${f.when === 'overdue' ? 'overdue' : 'due within 14 days'}` : ''}${this.extraLabel(f)}`,
       filename: 'reconciliation',
       sections: [{ heading: 'Advance payments', columns: [{ label: 'Reference' }, { label: 'Client' }, { label: 'Account' }, { label: 'Branch' }, { label: 'Currency' }, { label: 'Amount', num: 2 }, { label: 'Paid' }, { label: 'Due' }, { label: 'Days overdue', num: 0 }, { label: 'Status' }, { label: 'Submitted' }, { label: 'Reconciled' }, { label: 'Documents', num: 0 }],
         rows: rows.map(a => { const st = this.status(a), od = st !== 'RECONCILED' ? Math.max(0, U.daysBetween(a.recon.dueDate, Store.now())) : 0;
@@ -376,7 +376,7 @@ const Recon = {
       view.innerHTML = `
         <div class="card" style="margin-bottom:16px"><div class="card-h"><h2>Find a transaction</h2><small>All branches</small></div><div class="card-b">
           <input type="search" id="rc-q" value="${U.esc(f.q)}" placeholder="Customer account or customer number, ID number, phone, email, payment (SWIFT) reference or application reference" style="width:100%">
-          ${f.q.trim().length >= 3 ? `<div class="table-wrap" style="margin-top:10px"><table><tbody>${results.map(a => `<tr><td class="mono">${U.esc(a.ref)}</td><td>${U.esc(a.customer.name)}<br><small class="mono">${U.esc(a.customer.account)} · ${U.esc(a.customer.phone || '')}</small></td><td>${U.money(a.amount, a.currency)}<br><small>${(a.payments || []).map(p => U.esc(p.reference)).join(', ')}</small></td><td>${U.esc(UI.branchName(a.branchId))}</td><td>${UI.tag(RECON_STATUS[this.status(a)].label, RECON_STATUS[this.status(a)].tone)}</td><td><a class="btn btn-sm btn-primary" href="#/recon/${a.id}">Open</a></td></tr>`).join('') || '<tr><td class="empty">No advance payment found. Only fully paid advance payments need reconciliation.</td></tr>'}</tbody></table></div>` : ''}
+          ${f.q.trim().length >= 3 ? `<div class="table-wrap" style="margin-top:10px"><table><tbody>${results.map(a => `<tr><td class="mono">${U.esc(a.ref)}</td><td>${U.esc(a.customer.name)}<br><small class="mono">${U.esc(a.customer.account)}, ${U.esc(a.customer.phone || '')}</small></td><td>${U.money(a.amount, a.currency)}<br><small>${(a.payments || []).map(p => U.esc(p.reference)).join(', ')}</small></td><td>${U.esc(UI.branchName(a.branchId))}</td><td>${UI.tag(RECON_STATUS[this.status(a)].label, RECON_STATUS[this.status(a)].tone)}</td><td><a class="btn btn-sm btn-primary" href="#/recon/${a.id}">Open</a></td></tr>`).join('') || '<tr><td class="empty">No advance payment found. Only fully paid advance payments need reconciliation.</td></tr>'}</tbody></table></div>` : ''}
         </div></div>
         <div id="rc-list">${this.listHtml(f, rows)}</div>`;
       const q = view.querySelector('#rc-q');
@@ -437,7 +437,7 @@ const Recon = {
         <div class="toolbar">
           <input type="search" id="rd-q" value="${e(f.q)}" placeholder="Account, ID, phone, email, SWIFT or application reference" style="min-width:300px">
           <select id="rd-branch" aria-label="Branch"><option value="mine" ${f.branch === 'mine' ? 'selected' : ''}>${e(Engine.branchesLabel(u))}</option><option value="" ${!f.branch ? 'selected' : ''}>All branches</option>
-            ${Store.state.branches.map(b => `<option value="${b.id}" ${f.branch === b.id ? 'selected' : ''}>${e(b.code)} · ${e(b.name)}</option>`).join('')}</select>
+            ${Store.state.branches.map(b => `<option value="${b.id}" ${f.branch === b.id ? 'selected' : ''}>${e(b.code)} ${e(b.name)}</option>`).join('')}</select>
           ${this.extraHtml(f)}
           <label>Reconciled from <input type="date" id="rd-from" value="${f.from}"></label><label>to <input type="date" id="rd-to" value="${f.to}"></label>
           <span class="grow"></span>${backHref ? `<a class="btn btn-sm" href="${backHref}">← Not yet reconciled</a>` : ''}${Export.button()}
@@ -461,7 +461,7 @@ const Recon = {
       this.bindExtra(root, f, draw);
       Export.attach(root, () => ({
         title: 'Reconciled advance payments',
-        subtitle: `${f.branch === 'mine' ? UI.branchName(Engine.workingBranch(u)) : f.branch ? UI.branchName(f.branch) : 'All branches'}${f.from || f.to ? ` · reconciled ${f.from ? U.fmtDate(f.from) : '…'} – ${f.to ? U.fmtDate(f.to) : '…'}` : ''}${this.extraLabel(f)}`,
+        subtitle: `${f.branch === 'mine' ? UI.branchName(Engine.workingBranch(u)) : f.branch ? UI.branchName(f.branch) : 'All branches'}${f.from || f.to ? `, reconciled ${f.from ? U.fmtDate(f.from) : '…'}: ${f.to ? U.fmtDate(f.to) : '…'}` : ''}${this.extraLabel(f)}`,
         filename: 'reconciled',
         sections: [{ heading: 'Reconciled', columns: [{ label: 'Reference' }, { label: 'Client' }, { label: 'Account' }, { label: 'Branch' }, { label: 'Documents at' }, { label: 'Currency' }, { label: 'Amount', num: 2 }, { label: 'Payment ref' }, { label: 'Paid' }, { label: 'Due' }, { label: 'Reconciled' }, { label: 'Days late', num: 0 }, { label: 'Submitted by' }, { label: 'Authorised by' }, { label: 'Exchange Control' }, { label: 'Documents', num: 0 }],
           rows: rows.map(a => { const r = a.recon; return [a.ref, a.customer.name, a.customer.account, UI.branchName(a.branchId), UI.branchName(r.branchId || a.branchId), a.currency, a.amount, (a.payments || []).map(p => p.reference).join(', '), U.fmtDate(a.closedAt), U.fmtDate(r.dueDate), U.fmtDate(r.reconciledAt), Math.max(0, U.daysBetween(r.dueDate, U.dayKey(r.reconciledAt))), r.submittedBy ? UI.userName(r.submittedBy) : '', r.reviewedBy ? UI.userName(r.reviewedBy) : '', UI.userName(r.by), (r.documents || []).length]; }) }],
@@ -483,7 +483,7 @@ const Recon = {
     if (!app?.recon || !Access.has(Store.user(), 'view.unreconciled') || !this.visible(app)) { location.hash = '#/unreconciled'; return; }
     const r = app.recon, st = this.status(app), u = Store.user(), e = U.esc;
     r.documents = r.documents || [];
-    UI.setTitle(`${app.ref} – reconciliation`, 'Reconciliation');
+    UI.setTitle(`${app.ref}, reconciliation`, 'Reconciliation');
     const can = a => this.can(a, app);
     const canAny = ['docs', 'submit', 'authorise', 'reject', 'reconcile', 'decline', 'alert'].some(can);
     const today = U.dayKey(Store.now()), od = st !== 'RECONCILED' && r.dueDate < today;
@@ -493,14 +493,14 @@ const Recon = {
       <div class="cols">
         <div class="stack">
           <div class="card"><div class="card-h"><h2>${e(app.customer.name)}</h2>${UI.tag(RECON_STATUS[st].label, RECON_STATUS[st].tone)}</div><div class="card-b grid g3">
-            ${box('Application', `<span class="mono">${e(app.ref)}</span>${viewApp ? ` · <a href="#/app/${app.id}">open</a>` : ''}`)}
+            ${box('Application', `<span class="mono">${e(app.ref)}</span>${viewApp ? `, <a href="#/app/${app.id}">open</a>` : ''}`)}
             ${box('Account', `<span class="mono">${e(app.customer.account)}</span>`)}
             ${box('Branch', e(UI.branchName(app.branchId)))}
             ${box('Advance paid', `${U.money(Engine.totals(app).paid, app.currency)} on ${U.fmtDate(app.closedAt)}`)}
             ${box('Payment reference(s)', (app.payments || []).map(p => `<span class="mono">${e(p.reference)}</span>`).join(', ') || '—')}
-            ${box('Beneficiary', `${e(app.beneficiary?.name || '')} · ${e(app.beneficiary?.country || '')}`)}
+            ${box('Beneficiary', `${e(app.beneficiary?.name || '')}, ${e(app.beneficiary?.country || '')}`)}
             ${box('Reconciliation due', `${U.fmtDate(r.dueDate)} ${od ? UI.tag(`${U.daysBetween(r.dueDate, today)} days overdue`, 'red') : ''}`)}
-            ${box('Contact', `${e(app.customer.phone || '')}${app.customer.email ? ` · ${e(app.customer.email)}` : ''}`)}
+            ${box('Contact', `${e(app.customer.phone || '')}${app.customer.email ? `, ${e(app.customer.email)}` : ''}`)}
             ${box('ID', `${e(ID_TYPE_LABELS[app.customer.idType] || '')} <span class="mono">${e(app.customer.idNumber || '')}</span>`)}
           </div></div>
           ${st === 'DECLINED' ? `<div class="alert error"><div><b>Declined by Exchange Control</b> (${e(UI.userName(r.declinedBy))}, ${U.fmtDateTime(r.declinedAt)}): ${e(r.declineReason || '')}${r.alertedAt ? `<br><small>Client alerted ${U.fmtDateTime(r.alertedAt)}</small>` : ''}</div></div>` : ''}
@@ -511,14 +511,14 @@ const Recon = {
                 <div class="files">${files.map(f => `<div class="file"><span>📄</span><span class="name">${e(f.name)}</span><small>${U.fileSize(f.size)}</small>${DocView.buttons(f)}${can('docs') ? `<button type="button" class="btn-sm btn-danger" data-rm="${f.id}" aria-label="Remove ${e(f.name)}">✕</button>` : ''}</div>`).join('') || '<small class="muted">None</small>'}</div></div>`;
             }).join('')}
           </div></div>
-          <div class="card"><div class="card-h"><h2>History</h2></div><div class="card-b"><ul class="timeline">${[...(r.history || [])].reverse().map(h => `<li><div class="what">${e(h.action)}</div><div class="meta">${e(h.name)} · ${e(ROLES[h.role] || '')} · ${U.fmtDateTime(h.at)}</div>${h.comment ? `<div class="txt">${e(h.comment)}</div>` : ''}</li>`).join('') || '<li class="muted">No steps yet.</li>'}</ul></div></div>
+          <div class="card"><div class="card-h"><h2>History</h2></div><div class="card-b"><ul class="timeline">${[...(r.history || [])].reverse().map(h => `<li><div class="what">${e(h.action)}</div><div class="meta">${e(h.name)}, ${e(ROLES[h.role] || '')}, ${U.fmtDateTime(h.at)}</div>${h.comment ? `<div class="txt">${e(h.comment)}</div>` : ''}</li>`).join('') || '<li class="muted">No steps yet.</li>'}</ul></div></div>
         </div>
         <div class="side">
           <div class="card"><div class="card-h"><h2>Actions</h2><small>${e(ROLES[u.role])}</small></div><div class="card-b">
             ${canAny ? `<label class="f" style="margin-bottom:10px"><span>Comment ${can('reject') || can('decline') ? '(required to reject / decline)' : '(optional)'}</span><textarea id="rc-comment" rows="3"></textarea></label>` : ''}
             <div style="display:flex;flex-direction:column;gap:8px">
               ${can('submit') ? `<button class="btn-primary" data-do="submit" style="justify-content:center">Submit to authoriser</button>${this.missingDocs(app).length ? `<div class="alert warn">Upload first: ${e(this.missingDocs(app).join(', '))}</div>` : ''}` : ''}
-              ${can('authorise') ? '<button class="btn-success" data-do="authorise" style="justify-content:center">✓ Authorise – send to Exchange Control</button><button class="btn-danger" data-do="reject" style="justify-content:center">✕ Reject – return to inputter</button>' : ''}
+              ${can('authorise') ? '<button class="btn-success" data-do="authorise" style="justify-content:center">✓ Authorise, send to Exchange Control</button><button class="btn-danger" data-do="reject" style="justify-content:center">✕ Reject, return to inputter</button>' : ''}
               ${can('reconcile') ? '<button class="btn-success" data-do="reconcile" style="justify-content:center">✓ Mark reconciled & close</button><button class="btn-danger" data-do="decline" style="justify-content:center">✕ Decline</button>' : ''}
               ${can('alert') ? '<button data-do="alert" style="justify-content:center">✉ Send alert to client</button>' : ''}
               ${!canAny ? `<div class="muted">${u.role === 'TREASURY' ? 'View only.' : st === 'SUBMITTED' && r.submittedBy === u.id ? 'You submitted this, so another authoriser must review it.' : st === 'SUBMITTED' ? `Waiting for an authoriser at ${e(UI.branchName(r.branchId))}.` : st === 'REVIEW' ? 'Waiting for Exchange Control.' : st === 'RECONCILED' ? 'Reconciled and closed.' : 'No action for your role at this stage.'}</div>` : ''}
@@ -549,8 +549,8 @@ const Recon = {
   alertModal(app) {
     const r = app.recon;
     UI.modal({
-      title: `Alert client – ${app.ref}`,
-      body: `<p>${U.esc(app.customer.name)} will receive this by ${app.customer.email ? 'email' : 'SMS'}, using the template "Reconciliation – declined".</p>
+      title: `Alert client: ${app.ref}`,
+      body: `<p>${U.esc(app.customer.name)} will receive this by ${app.customer.email ? 'email' : 'SMS'}, using the template "Reconciliation, declined".</p>
         <label class="f"><span>Message to the client</span><textarea name="message" rows="5">The documents are not sufficient to reconcile this payment: ${U.esc(r.declineReason || '')}</textarea></label>`,
       actions: [{ label: 'Send alert', onClick: el => {
         try { this.alertClient(app, UI.formData(el).message); } catch (err) { UI.error(err); return false; }
@@ -574,7 +574,7 @@ const Recon = {
   Views.unreconciledCard = function (limit = 10) {
     const items = Engine.unreconciled().filter(a => Recon.visible(a)), today = U.dayKey(Store.now());
     const overdue = items.filter(a => a.recon.dueDate < today), usd = U.sum(items, a => Rules.toUSD(a.amount, a.currency));
-    const scope = Access.has(Store.user(), 'view.reconAllBranches') ? 'all branches' : 'my branch · overdue from all branches';
+    const scope = Access.has(Store.user(), 'view.reconAllBranches') ? 'all branches' : 'my branch, overdue from all branches';
     return `<div class="card">
       <div class="card-h"><h2>Unreconciled items <small class="muted">· ${scope}</small></h2><a href="#/unreconciled">View all →</a></div>
       <div class="card-b" style="padding-bottom:0"><div class="kpis" style="margin-bottom:12px">
@@ -595,7 +595,7 @@ const Recon = {
   const baseButtons = Views.actionButtons.bind(Views);
   Views.actionButtons = function (app) {
     let html = baseButtons(app);
-    if (app.recon && !Engine.can('reconcile', app)) html = html.replace('<div style="display:flex;flex-direction:column;gap:8px">', `<div style="display:flex;flex-direction:column;gap:8px"><a class="btn" href="#/recon/${app.id}" style="width:100%;justify-content:center">Reconciliation – ${U.esc(RECON_STATUS[Recon.status(app)].label)}</a>`);
+    if (app.recon && !Engine.can('reconcile', app)) html = html.replace('<div style="display:flex;flex-direction:column;gap:8px">', `<div style="display:flex;flex-direction:column;gap:8px"><a class="btn" href="#/recon/${app.id}" style="width:100%;justify-content:center">Reconciliation: ${U.esc(RECON_STATUS[Recon.status(app)].label)}</a>`);
     return html;
   };
   // Menu: "Reconciliation", with the number of items waiting for this user.

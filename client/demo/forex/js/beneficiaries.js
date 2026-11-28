@@ -140,8 +140,8 @@ const Beneficiaries = {
     }
     const opt = (v, label) => `<option value="${U.esc(v)}">${U.esc(label)}</option>`;
     box.innerHTML = `<label class="f" style="margin-bottom:10px"><span>Fill from a saved beneficiary</span><select id="ben-pick"><option value="">Choose… (${saved.length + sugg.length} available)</option>
-      ${saved.length ? `<optgroup label="Saved for this client${saved.some(b => b.scope === 'SHARED') ? ' / shared' : ''}">${saved.map(b => opt(`s:${b.id}`, `${b.name} – ${b.country}${b.scope === 'SHARED' ? ' (shared)' : ''}${b.bankName ? ` · ${b.bankName}` : ''}`)).join('')}</optgroup>` : ''}
-      ${sugg.length ? `<optgroup label="From earlier applications (not saved yet)">${sugg.map((b, i) => opt(`h:${i}`, `${b.name} – ${b.country} (${b.fromRef})`)).join('')}</optgroup>` : ''}
+      ${saved.length ? `<optgroup label="Saved for this client${saved.some(b => b.scope === 'SHARED') ? ' / shared' : ''}">${saved.map(b => opt(`s:${b.id}`, `${b.name}: ${b.country}${b.scope === 'SHARED' ? ' (shared)' : ''}${b.bankName ? `, ${b.bankName}` : ''}`)).join('')}</optgroup>` : ''}
+      ${sugg.length ? `<optgroup label="From earlier applications (not saved yet)">${sugg.map((b, i) => opt(`h:${i}`, `${b.name}: ${b.country} (${b.fromRef})`)).join('')}</optgroup>` : ''}
     </select></label>`;
     document.getElementById('ben-pick').addEventListener('change', e => {
       const v = e.target.value;
@@ -177,7 +177,7 @@ const Beneficiaries = {
         <thead><tr><th>Beneficiary</th><th>Client</th><th>Country</th><th>Bank</th><th>Usual purpose</th><th class="num">Used</th><th></th></tr></thead>
         <tbody>${rows.map(b => `<tr class="${b.active === false ? 'muted' : ''}">
           <td><b>${U.esc(b.name)}</b>${b.relationship ? `<br><small>${U.esc(b.relationship)}</small>` : ''}${b.active === false ? ` ${UI.tag('Removed', 'grey')}` : ''}</td>
-          <td>${b.scope === 'SHARED' ? UI.tag('Shared – all clients', 'blue') : `${U.esc(b.clientName || '')}<br><small class="mono">${U.esc(b.clientAccount)}</small>`}</td>
+          <td>${b.scope === 'SHARED' ? UI.tag('Shared, all clients', 'blue') : `${U.esc(b.clientName || '')}<br><small class="mono">${U.esc(b.clientAccount)}</small>`}</td>
           <td>${U.esc(b.country)}</td>
           <td>${U.esc(b.bankName || '')}${b.swift ? `<br><small class="mono">${U.esc(b.swift)}</small>` : ''}${b.accountNumber ? `<br><small class="mono">${U.esc(b.accountNumber)}</small>` : ''}</td>
           <td>${U.esc(b.product || '')}</td>
@@ -196,7 +196,7 @@ const Beneficiaries = {
     }));
     U.$$('[data-restore]').forEach(b => b.addEventListener('click', () => { try { this.setActive(this.get(b.dataset.restore), true); this.render(); } catch (e) { UI.error(e); } }));
     Export.attach(U.$('#view'), () => ({
-      title: 'Saved beneficiaries', subtitle: `${f.show === 'all' ? 'All' : f.show === 'removed' ? 'Removed' : 'Active'}${f.q ? ` · "${f.q}"` : ''}`, filename: 'beneficiaries',
+      title: 'Saved beneficiaries', subtitle: `${f.show === 'all' ? 'All' : f.show === 'removed' ? 'Removed' : 'Active'}${f.q ? `, "${f.q}"` : ''}`, filename: 'beneficiaries',
       sections: [{ heading: 'Beneficiaries', columns: [{ label: 'Name' }, { label: 'Scope' }, { label: 'Client account' }, { label: 'Client name' }, { label: 'Country' }, { label: 'Address' }, { label: 'Relationship' }, { label: 'Bank' }, { label: 'Account / IBAN' }, { label: 'SWIFT / BIC' }, { label: 'Usual purpose' }, { label: 'Times used', num: 0 }, { label: 'Status' }],
         rows: rows.map(b => [b.name, b.scope === 'SHARED' ? 'Shared' : 'Client', b.clientAccount, b.clientName, b.country, b.address, b.relationship, b.bankName, b.accountNumber, b.swift, b.product, b.uses || 0, b.active === false ? 'Removed' : 'Active']) }],
     }));
@@ -208,7 +208,7 @@ const Beneficiaries = {
     UI.modal({
       title: b ? `Edit ${b.name}` : 'Add beneficiary', wide: true,
       body: `<datalist id="ben-countries">${COUNTRIES.map(c => `<option value="${U.esc(c)}">`).join('')}</datalist><div class="grid g2">
-        <label class="f"><span>For</span><select name="scope"><option value="CLIENT" ${d.scope !== 'SHARED' ? 'selected' : ''}>One client (account number)</option><option value="SHARED" ${d.scope === 'SHARED' ? 'selected' : ''}>Shared – any client (e.g. university, supplier)</option></select></label>
+        <label class="f"><span>For</span><select name="scope"><option value="CLIENT" ${d.scope !== 'SHARED' ? 'selected' : ''}>One client (account number)</option><option value="SHARED" ${d.scope === 'SHARED' ? 'selected' : ''}>Shared, any client (e.g. university, supplier)</option></select></label>
         <label class="f" data-for="CLIENT"><span>Client account number *</span><input name="clientAccount" value="${U.esc(d.clientAccount || '')}" inputmode="numeric"><div class="hint" id="bn-client"></div></label>
         ${fld('name', 'Beneficiary name *')}${fld('country', 'Country *', 'list="ben-countries"')}
         <label class="f span-all"><span>Address *</span><textarea name="address" rows="2">${U.esc(d.address || '')}</textarea></label>

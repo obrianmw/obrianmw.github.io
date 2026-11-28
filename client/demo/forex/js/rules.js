@@ -46,7 +46,7 @@ const Rules = {
       case 'ADVANCE':
       case 'FREIGHT':
       case 'OPEN_ACCOUNT':
-        add('INVOICE', true, app.type === 'ADVANCE' ? 'Required – imports only' : '');
+        add('INVOICE', true, app.type === 'ADVANCE' ? 'Required, imports only' : '');
         break;
       case 'GIFTS':
         add('BENEFICIARY_DETAILS', false, 'Beneficiary details must be captured in full');
@@ -118,8 +118,8 @@ const Rules = {
   },
 
   /* The client's unreconciled advance payments (any branch, matched on account or ID number) and the ones that block
-     a new application under the setting: ANY (default) – every unreconciled one; OVERDUE – only those past their due
-     date; WARN – none (warning only). Cleared = reconciled by Exchange Control. */
+     a new application under the setting: ANY (default), every unreconciled one; OVERDUE, only those past their due
+     date; WARN, none (warning only). Cleared = reconciled by Exchange Control. */
   unreconciledBlock(app, todayKey = U.dayKey(Store.now())) {
     const mode = Store.state.settings.unreconciledBlock || 'ANY';
     const items = Engine.unreconciledFor(app);
@@ -149,27 +149,27 @@ const Rules = {
     const ub = this.unreconciledBlock(app, todayKey);
     if (ub.items.length) {
       const list = ub.items.map(a => `${a.ref} (${UI.branchName(a.branchId)}, due ${U.fmtDate(a.recon.dueDate)}${a.recon.dueDate < todayKey ? ', overdue' : ''}; ${Engine.unreconciledMatch(app, a)})`).join('; ');
-      if (ub.blocking.length) err('customer.account', `Client has ${ub.items.length} unreconciled advance payment(s): ${list}. The application cannot be submitted or authorised until ${ub.mode === 'OVERDUE' ? 'the overdue one(s) are' : 'they are'} reconciled – reject it at input or keep it as a draft.`);
+      if (ub.blocking.length) err('customer.account', `Client has ${ub.items.length} unreconciled advance payment(s): ${list}. The application cannot be submitted or authorised until ${ub.mode === 'OVERDUE' ? 'the overdue one(s) are' : 'they are'} reconciled, reject it at input or keep it as a draft.`);
       else warn('customer.account', `Client has ${ub.items.length} unreconciled advance payment(s), not yet overdue: ${list}`);
     }
     if (!c.address?.trim()) err('customer.address', 'Customer address is required');
     if (!c.phone?.trim()) err('customer.phone', 'Contact number is required');
     else if (!/^\+?[\d\s()-]{7,}$/.test(c.phone.trim())) err('customer.phone', 'Contact number looks invalid');
     if (c.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) err('customer.email', 'Email address looks invalid');
-    if (!c.email?.trim()) warn('customer.email', 'No email – client notifications will be sent by SMS');
+    if (!c.email?.trim()) warn('customer.email', 'No email, client notifications will be sent by SMS');
     // Additional phone numbers / emails (directors, signatories) – every one receives the client alerts.
     const seen = new Set([String(c.phone || '').replace(/\D/g, ''), String(c.email || '').trim().toLowerCase()]);
     (c.contacts || []).forEach((k, i) => {
       const v = String(k.value || '').trim(), f = `customer.contacts.${i}`;
-      if (!v) err(f, `Additional ${k.kind === 'email' ? 'email address' : 'phone number'} ${i + 1} is empty – fill it in or remove it`);
+      if (!v) err(f, `Additional ${k.kind === 'email' ? 'email address' : 'phone number'} ${i + 1} is empty, fill it in or remove it`);
       else if (k.kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) err(f, `Additional email address "${v}" looks invalid`);
       else if (k.kind === 'phone' && !/^\+?[\d\s()-]{7,}$/.test(v)) err(f, `Additional phone number "${v}" looks invalid`);
       const key = k.kind === 'email' ? v.toLowerCase() : v.replace(/\D/g, '');
-      if (v && seen.has(key)) warn(f, `"${v}" is listed more than once – it will receive each alert only once`);
+      if (v && seen.has(key)) warn(f, `"${v}" is listed more than once, it will receive each alert only once`);
       seen.add(key);
     });
     // Core banking: the account should be confirmed from the CBS (name, type and balance).
-    if (Engine.normAccount(c.account).length >= 6 && typeof CBS !== 'undefined' && !CBS.linked(app)) warn('customer.account', 'Account not confirmed from the core banking system (CBS) – name and balance were entered manually. Use "Fetch from CBS".');
+    if (Engine.normAccount(c.account).length >= 6 && typeof CBS !== 'undefined' && !CBS.linked(app)) warn('customer.account', 'Account not confirmed from the core banking system (CBS), name and balance were entered manually. Use "Fetch from CBS".');
     // The account's status in the CBS: a closed or blocked account cannot be used; a dormant one must be reactivated.
     const acctStatus = typeof CBS !== 'undefined' && CBS.linked(app) ? String(c.cbs.accountStatus || '').toUpperCase() : '';
     if (['CLOSED', 'BLOCKED', 'FROZEN'].includes(acctStatus)) err('customer.account', `The account is ${acctStatus.toLowerCase()} in the core banking system and cannot be used for this application.`);
@@ -212,14 +212,14 @@ const Rules = {
       const u = inv > 0 ? this.invoiceUsage(app) : null;
       if (u && u.others.length) {
         const refs = u.others.map(o => `${o.ref} (${app.currency} ${U.num(o.used)})`).join(', ');
-        if (u.remaining <= 0.005) err('details.invoiceNumber', `Invoice ${u.number} has already been applied for / paid in full on ${refs}. It cannot be paid again – reject this application.`);
+        if (u.remaining <= 0.005) err('details.invoiceNumber', `Invoice ${u.number} has already been applied for / paid in full on ${refs}. It cannot be paid again, reject this application.`);
         else if (Number(app.amount) > u.remaining + 0.005) err('amount', `Only ${app.currency} ${U.num(u.remaining)} of invoice ${u.number} is left (already on ${refs}). Reduce the amount applied or reject.`);
         else warn('details.invoiceNumber', `Invoice ${u.number} is also on ${refs}; ${app.currency} ${U.num(u.remaining)} of it remains.`);
       }
     }
     if ((invoiceType || app.type === 'MEDICAL') && d.invoiceDate) {
       if (d.invoiceDate > todayKey) err('details.invoiceDate', 'Invoice date cannot be in the future');
-      else if (U.daysBetween(d.invoiceDate, today) > 180) warn('details.invoiceDate', `Invoice is ${U.daysBetween(d.invoiceDate, today)} days old – check it is still valid`);
+      else if (U.daysBetween(d.invoiceDate, today) > 180) warn('details.invoiceDate', `Invoice is ${U.daysBetween(d.invoiceDate, today)} days old, check it is still valid`);
     }
 
     // Student fees / maintenance
@@ -247,7 +247,7 @@ const Rules = {
         if (t.amountUSD > t.maxUSD + 0.01) {
           const msg = `Amount (≈ USD ${U.num(t.amountUSD)}) exceeds ${t.days} day(s) × USD ${s.perDiemUSD} = USD ${U.num(t.maxUSD)}`;
           if (TXN_TYPES[app.type].perDiem === 'strict') err('amount', msg);
-          else warn('amount', msg + ' – confirm against the medical invoice');
+          else warn('amount', msg + ', confirm against the medical invoice');
         }
       }
     }

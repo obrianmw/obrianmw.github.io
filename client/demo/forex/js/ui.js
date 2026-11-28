@@ -113,7 +113,7 @@ const UI = {
       : isPdf ? `<iframe src="${url}" title="${U.esc(doc.name)}" style="width:100%;height:70vh;border:0"></iframe>`
       : `<p>Preview is not available for this file type.</p>`;
     UI.modal({
-      title: doc.name, wide: true, body: body + `<p class="muted" style="margin-top:8px">${U.esc(DOC_TYPES[doc.code])} · ${U.fileSize(doc.size)} · uploaded ${U.fmtDateTime(doc.uploadedAt)} by ${U.esc(UI.userName(doc.uploadedBy))}</p>`,
+      title: doc.name, wide: true, body: body + `<p class="muted" style="margin-top:8px">${U.esc(DOC_TYPES[doc.code])}, ${U.fileSize(doc.size)}, uploaded ${U.fmtDateTime(doc.uploadedAt)} by ${U.esc(UI.userName(doc.uploadedBy))}</p>`,
       closeLabel: 'Close',
       actions: [{ label: 'Download', cls: '', onClick: () => { const a = document.createElement('a'); a.href = url; a.download = doc.name; a.click(); return false; } }],
     });
@@ -121,7 +121,7 @@ const UI = {
 
   setTitle(title, crumb = '') {
     document.getElementById('page-title').innerHTML = `${crumb ? `<div class="crumb">${crumb}</div>` : ''}<h1>${U.esc(title)}</h1>`;
-    document.title = `${title} · ${Brand.current.productName}`;
+    document.title = `${title} | ${Brand.current.productName}`;
   },
 };
 
@@ -129,7 +129,7 @@ const UI = {
 const Queues = {
   defs: {
     mine:        { label: 'Branch applications', roles: ['INPUTTER', 'AUTHORISER'], filter: (a, u) => Engine.inBranch(u, a.branchId) },
-    travelPayout: { label: 'Travel – ready to pay out', roles: ['INPUTTER', 'AUTHORISER'], filter: (a, u) => Rules.isTravel(a) && Engine.can('pay', a, u), alert: true },
+    travelPayout: { label: 'Travel, ready to pay out', roles: ['INPUTTER', 'AUTHORISER'], filter: (a, u) => Rules.isTravel(a) && Engine.can('pay', a, u), alert: true },
     drafts:      { label: 'Drafts & returned',   roles: ['INPUTTER'], filter: (a, u) => Engine.inBranch(u, a.branchId) && ['DRAFT', 'RETURNED'].includes(a.status), alert: true },
     assigned:    { label: 'Assigned to me',      roles: ['INPUTTER', 'AUTHORISER', 'EC', 'TREASURY'], filter: (a, u) => Engine.isAssignedTo(a, u) && Engine.totals(a).fundedUnpaid > 0, alert: true },
     pendingAuth: { label: 'Pending authorisation', roles: ['AUTHORISER'], filter: a => a.status === 'PENDING_AUTH', alert: true },
@@ -138,7 +138,7 @@ const Queues = {
     ecReview:    { label: 'For EC recommendation', roles: ['EC'], filter: a => ACTIVE_POST_AUTH.includes(a.status) && !a.ec, alert: true },
     processing:  { label: 'Ready to process',    roles: ['EC'], filter: (a, u) => Engine.can('pay', a, u), alert: true },
     recon:       { label: 'Reconciliation',      roles: ['EC'], filter: a => a.type === 'ADVANCE' && a.recon?.status === 'REVIEW', alert: true },
-    travel:      { label: 'Travel – not allocated', roles: ['TREASURY', 'EC', 'AUTHORISER'], filter: a => Rules.isTravel(a) && a.status === 'AWAITING_ALLOCATION' },
+    travel:      { label: 'Travel, not allocated', roles: ['TREASURY', 'EC', 'AUTHORISER'], filter: a => Rules.isTravel(a) && a.status === 'AWAITING_ALLOCATION' },
     expiring:    { label: 'Reaching expiry', roles: ['INPUTTER', 'AUTHORISER', 'TREASURY', 'EC'], filter: a => Engine.expiries(a).length > 0, alert: true },
     aged:        { get label() { return `Open over ${Store.state.settings.agingDays} days`; }, roles: ['INPUTTER', 'AUTHORISER', 'TREASURY', 'EC'], filter: a => Engine.isOpen(a) && Engine.ageDays(a) > Store.state.settings.agingDays, alert: true },
     all:         { label: 'All applications',    roles: ['TREASURY', 'EC', 'ADMIN'], filter: () => true },
@@ -153,3 +153,27 @@ const Queues = {
     return Object.keys(this.defs).filter(id => Access.has(user, `view.queue.${id}`)).map(id => Object.assign({ id }, this.defs[id], { label: this.defs[id].label }));
   },
 };
+
+/* Explanations shown on many screens (class "alert info"): a short one is shown as plain text, a long one on a page is
+   folded under "About this page" so the screen opens on its content. The element itself is kept (code may refer to it). */
+UI.foldHelp = root => {
+  (root.querySelectorAll ? root.querySelectorAll('.alert.info:not([data-help])') : []).forEach(el => {
+    el.dataset.help = '1';
+    el.classList.remove('alert', 'info');
+    el.classList.add('help-note');
+    const text = (el.textContent || '').trim();
+    if (text.length <= 170 || el.closest('.modal')) return;
+    const d = document.createElement('details'), sum = document.createElement('summary'), body = document.createElement('div');
+    sum.textContent = 'About this page';
+    while (el.firstChild) body.appendChild(el.firstChild);
+    d.append(sum, body);
+    el.appendChild(d);
+  });
+};
+document.addEventListener('DOMContentLoaded', () => {
+  UI.foldHelp(document.body);
+  new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.matches && n.matches('.alert.info')) UI.foldHelp(n.parentNode || n); else UI.foldHelp(n);
+  }))).observe(document.body, { childList: true, subtree: true });
+});

@@ -43,8 +43,8 @@ const Reports = {
       ${st.mode === 'custom'
         ? `<label>From <input type="date" id="p-from" value="${st.from || from}"></label><label>To <input type="date" id="p-to" value="${st.to || to}"></label>`
         : `<button id="p-prev" aria-label="Previous period">‹</button><input type="date" id="p-anchor" value="${st.anchor}"><button id="p-next" aria-label="Next period">›</button>`}
-      <b style="margin-left:6px">${U.fmtDate(from)}${from !== to ? ` – ${U.fmtDate(to)}` : ''}</b>
-      ${!opts.noBranch && Access.has(Store.user(), 'view.allBranches') ? `<select id="p-branch" aria-label="Branch"><option value="">All branches</option>${Store.state.branches.map(b => `<option value="${b.id}" ${st.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} · ${U.esc(b.name)}</option>`).join('')}</select>` : ''}
+      <b style="margin-left:6px">${U.fmtDate(from)}${from !== to ? `: ${U.fmtDate(to)}` : ''}</b>
+      ${!opts.noBranch && Access.has(Store.user(), 'view.allBranches') ? `<select id="p-branch" aria-label="Branch"><option value="">All branches</option>${Store.state.branches.map(b => `<option value="${b.id}" ${st.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} ${U.esc(b.name)}</option>`).join('')}</select>` : ''}
       <span class="grow"></span>
       ${Export.button()}
     </div>`;
@@ -67,7 +67,7 @@ const Reports = {
     };
     // Branch filter plus the user's own visibility (branch staff see their branch only).
     const match = a => (!st.branch || a.branchId === st.branch) && Engine.can('view', a);
-    const label = `${U.fmtDate(from)}${from !== to ? ` – ${U.fmtDate(to)}` : ''} · ${opts.noBranch ? UI.branchName(Engine.workingBranch(Store.user())) : st.branch ? UI.branchName(st.branch) : (Access.has(Store.user(), 'view.allBranches') ? 'All branches' : UI.branchName(Engine.workingBranch(Store.user())))}`;
+    const label = `${U.fmtDate(from)}${from !== to ? `: ${U.fmtDate(to)}` : ''}, ${opts.noBranch ? UI.branchName(Engine.workingBranch(Store.user())) : st.branch ? UI.branchName(st.branch) : (Access.has(Store.user(), 'view.allBranches') ? 'All branches' : UI.branchName(Engine.workingBranch(Store.user())))}`;
     return { html, bind, from, to, match, label };
   },
 
@@ -134,7 +134,7 @@ const Reports = {
   OUTCOMES: {
     PAID: { label: 'Paid in full', tone: 'green' },
     SHORT: { label: 'Closed short', tone: 'amber' },
-    EXPIRED: { label: 'Closed – not allocated', tone: 'grey' },
+    EXPIRED: { label: 'Closed, not allocated', tone: 'grey' },
     REJECTED: { label: 'Rejected', tone: 'red' },
   },
 
@@ -191,7 +191,7 @@ const Reports = {
       pb.bind(U.$('#rep'));
       U.$$('#rep [data-outcome]').forEach(b => b.addEventListener('click', () => { this.state.processedOutcome = b.dataset.outcome; draw(); }));
       Export.attach(U.$('#rep'), () => ({
-        title: 'Processed transactions', subtitle: `${pb.label}${st ? ` · ${this.OUTCOMES[st].label}` : ' · all outcomes'}`, filename: `processed_${pb.from}_${pb.to}`,
+        title: 'Processed transactions', subtitle: `${pb.label}${st ? `, ${this.OUTCOMES[st].label}` : ', all outcomes'}`, filename: `processed_${pb.from}_${pb.to}`,
         sections: [
           { heading: 'Summary by outcome', columns: [{ label: 'Outcome' }, { label: 'Count', num: 0 }],
             rows: Object.entries(this.OUTCOMES).map(([k, o]) => [o.label, count(k)]), totals: ['Total', all.length] },
@@ -235,7 +235,7 @@ const Reports = {
         const g = group(list);
         const totUSD = U.sum(g, ([, r]) => r.usd);
         const allocUSD = U.sum(g, ([c, r]) => Rules.toUSD(r.allocated, c));
-        return { title, g, totUSD, html: `<div class="card"><div class="card-h"><h2>${title}</h2><small>${list.length} application(s) · ≈ USD ${U.num(totUSD)} demanded · ${totUSD ? Math.round(allocUSD / totUSD * 100) : 0}% allocated</small></div><div class="card-b tight"><div class="table-wrap"><table>
+        return { title, g, totUSD, html: `<div class="card"><div class="card-h"><h2>${title}</h2><small>${list.length} application(s), ≈ USD ${U.num(totUSD)} demanded, ${totUSD ? Math.round(allocUSD / totUSD * 100) : 0}% allocated</small></div><div class="card-b tight"><div class="table-wrap"><table>
           <thead><tr><th>Currency</th><th class="num">Applications</th><th class="num">Demand</th><th class="num">Allocated</th><th class="num">Paid</th><th class="num">Unmet</th><th>Fill rate</th><th class="num">Demand ≈ USD</th></tr></thead><tbody>
           ${g.map(([c, r]) => `<tr><td><b>${c}</b></td><td class="num">${r.n}</td><td class="num">${U.num(r.demand)}</td><td class="num">${U.num(r.allocated)}</td><td class="num">${U.num(r.paid)}</td><td class="num">${U.num(Math.max(0, r.demand - r.allocated))}</td><td style="min-width:120px"><div class="bar"><span class="b2" style="width:${r.demand ? Math.min(100, r.allocated / r.demand * 100).toFixed(1) : 0}%"></span></div></td><td class="num">${U.num(r.usd)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No demand in this period.</td></tr>'}
           </tbody></table></div></div></div>` };
@@ -258,7 +258,7 @@ const Reports = {
       const ccyCols = [{ label: 'Currency' }, { label: 'Applications', num: 0 }, { label: 'Demand', num: 2 }, { label: 'Allocated', num: 2 }, { label: 'Paid', num: 2 }, { label: 'Unmet', num: 2 }, { label: 'Demand USD equivalent', num: 2 }];
       const ccyRows = s => s.g.map(([c, r]) => [c, r.n, U.round2(r.demand), U.round2(r.allocated), U.round2(r.paid), U.round2(Math.max(0, r.demand - r.allocated)), U.round2(r.usd)]);
       Export.attach(U.$('#rep'), () => ({
-        title: 'Demand report', subtitle: `${pb.label} · by date ${st}`, filename: `demand_${pb.from}_${pb.to}`,
+        title: 'Demand report', subtitle: `${pb.label}, by date ${st}`, filename: `demand_${pb.from}_${pb.to}`,
         sections: [
           { heading: lcy.title, columns: ccyCols, rows: ccyRows(lcy), totals: lcy.g.length ? ['Total', U.sum(lcy.g, ([, r]) => r.n), '', '', '', '', U.round2(lcy.totUSD)] : null },
           { heading: fcy.title, columns: ccyCols, rows: ccyRows(fcy), totals: fcy.g.length ? ['Total', U.sum(fcy.g, ([, r]) => r.n), '', '', '', '', U.round2(fcy.totUSD)] : null },
@@ -305,10 +305,10 @@ const Reports = {
     const latest = apps[0].customer;
     const msgs = Store.state.outbox.filter(m => m.audience === 'Client' && apps.some(a => a.id === m.appId)).sort((a, b) => b.at.localeCompare(a.at));
     return {
-      title: `Client history – ${c.name}`, subtitle: `Account ${c.account} · all branches`, filename: `client_history_${c.account}`,
+      title: `Client history: ${c.name}`, subtitle: `Account ${c.account}, all branches`, filename: `client_history_${c.account}`,
       sections: [
         { heading: 'Client', columns: [{ label: 'Field' }, { label: 'Value' }],
-          rows: [['Name', latest.name], ['Account', c.account], ['Account type', ACCOUNT_TYPES[latest.accountType] || ''], ['ID', `${ID_TYPE_LABELS[latest.idType] || ''} ${latest.idNumber || ''}`.trim()], ['Address', latest.address], ['Contact', [latest.phone, latest.email].filter(Boolean).join(' · ')],
+          rows: [['Name', latest.name], ['Account', c.account], ['Account type', ACCOUNT_TYPES[latest.accountType] || ''], ['ID', `${ID_TYPE_LABELS[latest.idType] || ''} ${latest.idNumber || ''}`.trim()], ['Address', latest.address], ['Contact', [latest.phone, latest.email].filter(Boolean).join(', ')],
             ['Applications', String(apps.length)], ['Unreconciled advance payments', String(apps.filter(a => (a.recon && a.recon.status !== 'RECONCILED')).length)]] },
         { heading: 'Applications',
           columns: [{ label: 'Reference' }, { label: 'Applied' }, { label: 'Branch' }, { label: 'Type' }, { label: 'Currency' }, { label: 'Amount', num: 2 }, { label: 'Allocated', num: 2 }, { label: 'Paid', num: 2 }, { label: 'Beneficiary' }, { label: 'Country' }, { label: 'Status' }],
@@ -326,10 +326,10 @@ const Reports = {
     const msgs = Store.state.outbox.filter(m => m.audience === 'Client' && apps.some(a => a.id === m.appId)).sort((a, b) => b.at.localeCompare(a.at));
     const pendingRecon = apps.filter(a => (a.recon && a.recon.status !== 'RECONCILED'));
     return `<div class="card"><div class="card-h"><h2>${U.esc(c.name)}</h2>${Export.button()}</div>
-      <div class="card-b"><dl class="kv"><dt>Account</dt><dd class="mono">${c.account} · ${U.esc(ACCOUNT_TYPES[latest.accountType])}</dd>${latest.idNumber ? `<dt>ID</dt><dd>${U.esc(ID_TYPE_LABELS[latest.idType] || '')} <span class="mono">${U.esc(latest.idNumber)}</span></dd>` : ''}<dt>Address</dt><dd>${U.esc(latest.address)}</dd><dt>Contact</dt><dd>${U.esc(latest.phone)} ${latest.email ? `· ${U.esc(latest.email)}` : ''}</dd></dl>
+      <div class="card-b"><dl class="kv"><dt>Account</dt><dd class="mono">${c.account}, ${U.esc(ACCOUNT_TYPES[latest.accountType])}</dd>${latest.idNumber ? `<dt>ID</dt><dd>${U.esc(ID_TYPE_LABELS[latest.idType] || '')} <span class="mono">${U.esc(latest.idNumber)}</span></dd>` : ''}<dt>Address</dt><dd>${U.esc(latest.address)}</dd><dt>Contact</dt><dd>${U.esc(latest.phone)} ${latest.email ? `· ${U.esc(latest.email)}` : ''}</dd></dl>
       <div class="kpis" style="margin:14px 0 0"><div class="kpi"><div class="v">${apps.length}</div><div class="l">Applications</div></div><div class="kpi green"><div class="v">${U.num(paidUSD, 0)}</div><div class="l">Remitted ≈ USD</div></div>
       <div class="kpi ${pendingRecon.length ? 'red' : ''}"><div class="v">${pendingRecon.length}</div><div class="l">Pending reconciliations</div></div><div class="kpi"><div class="v">${apps.filter(a => a.status === 'REJECTED').length}</div><div class="l">Rejected</div></div></div></div></div>
-      <div class="card"><div class="card-h"><h2>Applications</h2><small>All branches · ${new Set(apps.map(a => a.branchId)).size} branch(es)</small></div><div class="card-b tight">${Views.historyTable(apps)}</div></div>
+      <div class="card"><div class="card-h"><h2>Applications</h2><small>All branches, ${new Set(apps.map(a => a.branchId)).size} branch(es)</small></div><div class="card-b tight">${Views.historyTable(apps)}</div></div>
       <div class="card"><div class="card-h"><h2>Messages sent to client</h2><small>${msgs.length}</small></div><div class="card-b tight"><table><tbody>${msgs.slice(0, 50).map(m => `<tr><td class="nowrap">${U.fmtDateTime(m.at)}</td><td>${UI.tag(m.channel, 'blue')}</td><td>${U.esc(m.subject)}</td><td class="mono">${m.ref}</td></tr>`).join('') || '<tr><td class="empty">None.</td></tr>'}</tbody></table></div></div>`;
   },
 
@@ -381,7 +381,7 @@ const Reports = {
         <div class="toolbar">
           <label>From <input type="date" id="au-from" value="${st.from}"></label><label>To <input type="date" id="au-to" value="${st.to}"></label>
           ${isAdmin ? `<select id="au-kind" aria-label="Activity"><option value="">All activity</option><option value="server" ${st.kind === 'server' ? 'selected' : ''}>Server activity</option><option value="user" ${st.kind === 'user' ? 'selected' : ''}>User activity</option></select>
-          <select id="au-branch" aria-label="Branch"><option value="">All branches</option>${Store.state.branches.map(b => `<option value="${b.id}" ${st.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} · ${U.esc(b.name)}</option>`).join('')}</select>` : ''}
+          <select id="au-branch" aria-label="Branch"><option value="">All branches</option>${Store.state.branches.map(b => `<option value="${b.id}" ${st.branch === b.id ? 'selected' : ''}>${U.esc(b.code)} ${U.esc(b.name)}</option>`).join('')}</select>` : ''}
           ${choosable.length > 1 || isAdmin ? `<select id="au-user" aria-label="User"><option value="">${isAdmin && st.branch ? 'All users of the branch' : 'All users'}</option>${isAdmin && !st.branch ? `<option value="system" ${st.user === 'system' ? 'selected' : ''}>System</option>` : ''}${choosable.map(u => `<option value="${u.id}" ${st.user === u.id ? 'selected' : ''}>${U.esc(u.name)}</option>`).join('')}</select>` : ''}
           <select id="au-action"><option value="">All actions</option>${actions.map(a => `<option value="${a}" ${st.action === a ? 'selected' : ''}>${U.esc(Views.actionLabel(a))}</option>`).join('')}</select>
           <input type="search" id="au-q" placeholder="Search ref, details…" value="${U.esc(st.q)}">
@@ -399,7 +399,7 @@ const Reports = {
       U.$('#au-action').addEventListener('change', e => { st.action = e.target.value; draw(); });
       U.$('#au-q').addEventListener('change', e => { st.q = e.target.value; draw(); });
       Export.attach(U.$('#rep'), () => ({
-        title: 'Audit trail', subtitle: `${U.fmtDate(st.from)} – ${U.fmtDate(st.to)}${st.kind ? ` · ${st.kind === 'server' ? 'Server' : 'User'} activity` : ''}${st.branch ? ` · ${UI.branchName(st.branch)}` : ''}${st.user ? ` · ${st.user === 'system' ? 'System' : UI.userName(st.user)}` : ''}${st.action ? ` · ${Views.actionLabel(st.action)}` : ''}`,
+        title: 'Audit trail', subtitle: `${U.fmtDate(st.from)} to ${U.fmtDate(st.to)}${st.kind ? `, ${st.kind === 'server' ? 'Server' : 'User'} activity` : ''}${st.branch ? `, ${UI.branchName(st.branch)}` : ''}${st.user ? `, ${st.user === 'system' ? 'System' : UI.userName(st.user)}` : ''}${st.action ? `, ${Views.actionLabel(st.action)}` : ''}`,
         filename: `audit_${st.from}_${st.to}`,
         sections: [{ heading: 'Audit trail', columns: this.auditColumns, rows: rows.map(e => this.auditRow(e)) }],
       }));

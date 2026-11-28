@@ -5,8 +5,8 @@
    When the inputter enters the account number, the account is looked up in the CBS: name, account type and
    currency, available balance, ID, address, phone numbers and email addresses are filled in. Name, account type
    and balance come only from the CBS (locked); address and contact details can be amended on the application
-   (the CBS record itself is not changed). More phone numbers and email addresses can be added – e.g. directors and
-   signatories of a company – and every one of them receives the client alerts, which always name the customer.
+   (the CBS record itself is not changed). More phone numbers and email addresses can be added, e.g. directors and
+   signatories of a company, and every one of them receives the client alerts, which always name the customer.
 
    Live / Universal: the server asks the bank's CBS (server.properties → cbs.url, see server\Cbs.java). Without a
    cbs.url, and always in the prototype, a SIMULATED CBS is used: a small directory of sample accounts plus any

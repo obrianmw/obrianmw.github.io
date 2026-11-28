@@ -217,13 +217,13 @@ const Auth = {
     const u = this.findUser(login);
     // Administrators cannot reset a forgotten password themselves: another administrator must do it.
     if (u && u.role === 'ADMIN' && u.active !== false && !actor) {
-      Store.audit('PASSWORD_RESET_REFUSED', null, 'Forgotten-password request for an administrator account refused – another administrator must reset it', null, u);
+      Store.audit('PASSWORD_RESET_REFUSED', null, 'Forgotten-password request for an administrator account refused, another administrator must reset it', null, u);
       Store.save();
       return null;
     }
     // A locked account is unlocked or reset only by an administrator.
     if (u && u.locked && u.active !== false && !actor) {
-      Store.audit('PASSWORD_RESET_REFUSED', null, 'Forgotten-password request for a locked account refused – an administrator must unlock or reset it', null, u);
+      Store.audit('PASSWORD_RESET_REFUSED', null, 'Forgotten-password request for a locked account refused, an administrator must unlock or reset it', null, u);
       Store.save();
       return null;
     }
@@ -298,8 +298,8 @@ const AuthViews = {
     const el = document.getElementById('auth');
     el.innerHTML = `<div class="auth-card"><div class="auth-brand"><img data-brand-logo src="${U.esc(Brand.current.logo)}" alt="${U.esc(Brand.current.bankName)}"></div>
       <div class="auth-body">${inner}</div></div>
-      <div class="auth-foot"><span class="af-text">${U.esc(Brand.current.productName)} · ${U.esc(Brand.current.bankName)} · Prototype · Names of people are made up or randomly generated</span>${Brand.toggleButton()}</div>`;
-    document.title = `Sign in · ${Brand.current.productName}`;
+      <div class="auth-foot"><span class="af-text">${U.esc(Brand.current.productName)}, ${U.esc(Brand.current.bankName)}, Prototype, Names of people are made up or randomly generated</span>${Brand.toggleButton()}</div>`;
+    document.title = `Sign in | ${Brand.current.productName}`;
     return el;
   },
 
@@ -383,7 +383,7 @@ const AuthViews = {
   reset(token) {
     const rec = Auth.tokenRecord(token);
     if (rec.error) {
-      this.shell(`<h1>Reset password</h1><div class="alert error" style="margin:12px 0">${U.esc(rec.error)}</div><div style="text-align:center"><a href="#/forgot">Request a new link</a> · <a href="#/login">Sign in</a></div>`);
+      this.shell(`<h1>Reset password</h1><div class="alert error" style="margin:12px 0">${U.esc(rec.error)}</div><div style="text-align:center"><a href="#/forgot">Request a new link</a>, <a href="#/login">Sign in</a></div>`);
       return;
     }
     const el = this.shell(`

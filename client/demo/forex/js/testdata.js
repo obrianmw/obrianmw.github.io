@@ -72,18 +72,18 @@ const TestData = {
     { country: 'Kenya', ccy: 'USD' }, { country: 'Zambia', ccy: 'USD' }, { country: 'Tanzania', ccy: 'USD' }, { country: 'China', ccy: 'USD' },
     { country: 'India', ccy: 'USD' }, { country: 'Germany', ccy: 'EUR' },
   ],
-  RETURN_REASONS: ['Please attach a clearer copy of the invoice.', 'Beneficiary address is incomplete – please capture the full address.',
+  RETURN_REASONS: ['Please attach a clearer copy of the invoice.', 'Beneficiary address is incomplete, please capture the full address.',
     'The account balance captured does not match the core banking balance.', 'Please confirm the client’s ID number against the ID document.',
     'Proof of payment is missing a page.', 'Please capture the relationship to the beneficiary.'],
   REJECT_REASONS: ['The invoice is not addressed to the applicant. Please bring an invoice in the client’s name and reapply.',
     'The supporting documents do not support the amount applied for. Please reapply with documents for the correct amount.',
     'The admission letter has expired. Please reapply with a current admission letter.',
     'The travel dates on the ticket do not match the application. Please reapply with the correct ticket.'],
-  EC_NOTES: ['Documents in order.', 'Genuine trade transaction.', 'Recommended – supporting documents verified.', 'Reconcile within 90 days.',
+  EC_NOTES: ['Documents in order.', 'Genuine trade transaction.', 'Recommended, supporting documents verified.', 'Reconcile within 90 days.',
     'Recommended subject to original invoice being sighted.', 'Amount within allowance.'],
   RECON_NOTES: ['Bill of entry and final invoice received.', 'Customs entry and transport documents received and match the advance.',
-    'Goods cleared – import documents verified.'],
-  SUBMIT_NOTES: ['Client waiting at the branch.', 'Urgent – supplier deadline this week.', 'Documents verified against originals.'],
+    'Goods cleared, import documents verified.'],
+  SUBMIT_NOTES: ['Client waiting at the branch.', 'Urgent, supplier deadline this week.', 'Documents verified against originals.'],
   CLOSE_REASONS: ['Client no longer needs the foreign currency.', 'Client cancelled the order with the supplier.', 'Client found the funds elsewhere.', 'The trip has been cancelled.'],
   REVERSE_REASONS: ['Returned by the correspondent bank: beneficiary account closed.', 'Returned by the supplier’s bank: account details do not match.', 'Returned by the correspondent bank: sanctions screening query.'],
 
@@ -220,7 +220,7 @@ const TestData = {
       case 'FREIGHT': {
         const f = this.pick(this.FORWARDERS);
         usd = this.r(1500, 25000);
-        beneficiary = { name: f.name, address: f.address, country: f.country, product: `Freight – ${this.ri(1, 4)} container(s) ${this.pick(['MSKU', 'MSCU', 'CMAU', 'HLXU'])}${this.ri(100000, 999999)}` };
+        beneficiary = { name: f.name, address: f.address, country: f.country, product: `Freight: ${this.ri(1, 4)} container(s) ${this.pick(['MSKU', 'MSCU', 'CMAU', 'HLXU'])}${this.ri(100000, 999999)}` };
         details = { invoiceNumber: `FRT-${this.ri(10000, 99999)}`, invoiceDate: day(-this.ri(1, 20)) };
         doc('INVOICE');
         break;
@@ -239,7 +239,7 @@ const TestData = {
         const u = this.pick(this.UNIS), name = student();
         currency = u.ccy;
         usd = this.r(2500, 22000);
-        beneficiary = { name: u.name, address: u.address, country: u.country, product: `Tuition fees ${t.getFullYear()}/${String(t.getFullYear() + 1).slice(2)} – ${name}` };
+        beneficiary = { name: u.name, address: u.address, country: u.country, product: `Tuition fees ${t.getFullYear()}/${String(t.getFullYear() + 1).slice(2)}: ${name}` };
         details = Object.assign({ studentName: name }, studyDates());
         ['ADMISSION', 'FEES', 'STUDENT_PASSPORT', 'VISA'].forEach(doc);
         break;
@@ -249,14 +249,14 @@ const TestData = {
         if (this.chance(0.6)) {
           const u = this.pick(this.UNIS), name = student();
           currency = u.ccy;
-          beneficiary = { name, address: u.address, country: u.country, product: 'Student maintenance – rent and upkeep' };
+          beneficiary = { name, address: u.address, country: u.country, product: 'Student maintenance, rent and upkeep' };
           details = Object.assign({ maintenanceFor: 'STUDENT', studentName: name }, studyDates());
           ['ADMISSION', 'STUDENT_PASSPORT', 'VISA', 'PROOF'].forEach(doc);
           if (this.chance(0.4)) doc('SUPPORTING');
         } else {
           const d = this.pick(this.DESTS);
           currency = d.ccy;
-          beneficiary = { name: `${this.pick(this.PLACES)} Property Managers`, address: `${this.ri(1, 300)} High Street`, country: d.country, product: this.pick(['Rent – family apartment', 'Care home fees', 'Rent – student hostel']) };
+          beneficiary = { name: `${this.pick(this.PLACES)} Property Managers`, address: `${this.ri(1, 300)} High Street`, country: d.country, product: this.pick(['Rent, family apartment', 'Care home fees', 'Rent, student hostel']) };
           details = { maintenanceFor: 'OTHER' };
           ['SUPPORTING', 'PROOF'].forEach(doc);
         }
@@ -396,7 +396,7 @@ const TestData = {
     if (!Engine.can('allocate', a)) return;
     const t = Engine.totals(a);
     let amount = t.unallocated, note = '';
-    if (p.partial && !p.partialDone) { amount = U.round2(t.unallocated * this.r(0.4, 0.8)); p.partialDone = true; note = 'Partial allocation – limited availability.'; }
+    if (p.partial && !p.partialDone) { amount = U.round2(t.unallocated * this.r(0.4, 0.8)); p.partialDone = true; note = 'Partial allocation, limited availability.'; }
     const rate = Math.round(S.settings.rates[a.currency] * this.r(0.99, 1.015) * 10000) / 10000;
     // About a quarter of non-USD applications are allocated in US dollars, with a cross rate (USD per unit applied).
     const inUsd = a.currency !== 'USD' && this.chance(0.25);
@@ -503,7 +503,7 @@ const TestData = {
     this.at(this.dayLater(now, this.ri(0, 2)), () => {
       this.as(authoriser);
       if (stopAt === 'RETURNED' || (round === 1 && this.chance(0.1))) {
-        try { Recon.reject(a, 'Bill of entry is not certified – please obtain a certified copy.'); } catch { return; }
+        try { Recon.reject(a, 'Bill of entry is not certified, please obtain a certified copy.'); } catch { return; }
         if (stopAt !== 'RETURNED') this.at(this.dayLater(this.now(), this.ri(2, 10)), () => this.reconcile(id, round + 1));
         return;
       }
@@ -577,7 +577,7 @@ const TestData = {
         S.clock = new Date(ev.t).toISOString();
         try { ev.fn(); processed++; } catch (e) { skipped++; if (!(e instanceof WorkflowError)) console.warn(e); }
         if ((processed + skipped) % 150 === 0) {
-          progress(`Working through the last 6 months… ${U.fmtDate(S.clock)} – ${S.apps.length} applications`);
+          progress(`Working through the last 6 months… ${U.fmtDate(S.clock)}: ${S.apps.length} applications`);
           await new Promise(r => setTimeout(r));
         }
       }

@@ -5,14 +5,14 @@
    The administrator sets the format of new application references as fixed text (prefix, separators, suffix) and
    placeholders: {SEQ} the running number (required), {YYYY} {YY} {MM} {DD} the date, {BRANCH} the branch code,
    {BRANCHSHORT} the branch short name, {TYPE} the transaction type and {CCY} the currency applied for.
-   The number counts across all branches and either restarts every day – the number of applications captured that day
-   at the bank, the standard: {BRANCHSHORT}-FX{YY}{MM}{DD}-{SEQ}, e.g. MZU-FX261107-0042 – or runs on through the year
+   The number counts across all branches and either restarts every day, the number of applications captured that day
+   at the bank, the standard: {BRANCHSHORT}-FX{YY}{MM}{DD}-{SEQ}, e.g. MZU-FX261107-0042, or runs on through the year
    (restarting only at end of year). In Live and Universal the server hands the numbers out and its clock decides the
    day, so references stay unique. A reference is fixed when the application is first saved; a new format applies to
    new applications only, and "Bring old references into the current format" renumbers the older ones.
 
    {SEQ} has a fixed number of characters (3 by default): 001 to 999, then the last character becomes a letter
-   (99A ... 99Z), then the middle one (9A0 ... 9ZZ), then the first (A00 ... ZZZ) – counting on in base 36, 35,657 a day. */
+   (99A ... 99Z), then the middle one (9A0 ... 9ZZ), then the first (A00 ... ZZZ), counting on in base 36, 35,657 a day. */
 
 const REF_TYPE_CODES = { ADVANCE: 'ADV', OPEN_ACCOUNT: 'OPA', FREIGHT: 'FRT', GIFTS: 'GFT', STUDENT_FEES: 'STF', MAINTENANCE: 'MNT', CASH: 'CSH', CASH_PASSPORT: 'CPP', MEDICAL: 'MED' };
 
@@ -74,7 +74,7 @@ const Refs = {
   },
 
   /* Old references to bring into the current (daily) format: each application gets the number it would have had on the
-     day it was captured – in order of capture across the bank, after any numbers already used that day. Applications
+     day it was captured, in order of capture across the bank, after any numbers already used that day. Applications
      captured today take today's next numbers from the counter, so new ones cannot clash with them. */
   plan() {
     const f = this.settings(), S = Store.state, today = U.dayKey(Store.now());
@@ -117,7 +117,7 @@ const Refs = {
     if (!p.includes('{SEQ}')) errors.push('The format must contain {SEQ}, the running number that makes each reference unique.');
     const unknown = (p.match(/\{[^}]*\}/g) || []).filter(t => !this.TOKENS.some(([k]) => k === t));
     if (unknown.length) errors.push(`Unknown placeholder(s): ${unknown.join(', ')}.`);
-    if (/[^A-Za-z0-9\-_.{}]/.test(p.replace(/\{[^}]*\}/g, ''))) errors.push('Use letters, digits, hyphens (-), underscores (_) and full stops (.) only – no spaces or slashes.');
+    if (/[^A-Za-z0-9\-_.{}]/.test(p.replace(/\{[^}]*\}/g, ''))) errors.push('Use letters, digits, hyphens (-), underscores (_) and full stops (.) only, no spaces or slashes.');
     if (!(f.digits >= 3 && f.digits <= 8)) errors.push('The running number must have 3 to 8 characters.');
     if (this.format(10 ** Math.min(8, Math.max(1, f.digits || 3)) - 1, { branchId: Store.state.branches[0]?.id, type: 'CASH_PASSPORT', currency: 'USD' }, f).length > 30) errors.push('References would be longer than 30 characters.');
     if (f.reset === 'DAY' && !(/\{DD\}/.test(p) && /\{MM\}/.test(p) && /\{YY(YY)?\}/.test(p))) errors.push('The number restarts every day, so the format must contain the date: {YY} or {YYYY}, {MM} and {DD}.');
@@ -180,11 +180,11 @@ const Refs = {
           <div class="hint">Fixed text (prefix, separators, suffix) and placeholders. Standard: <span class="mono">{BRANCHSHORT}-FX{YY}{MM}{DD}-{SEQ}</span> (MZU-FX261107-042: Mzuzu, 7 November 2026, the bank's 42nd application that day). Another example: <span class="mono">FX{BRANCH}{YYYY}{SEQ}-{TYPE}</span>.</div></label>
         <div class="btn-row" style="flex-wrap:wrap;gap:6px;margin:6px 0 12px">${Refs.TOKENS.map(([k, l]) => `<button type="button" class="btn-sm" data-tok="${k}" title="${e(l)}">${e(k)}</button>`).join('')}</div>
         <div class="grid g2">
-          <label class="f"><span>{SEQ} – the number</span><select id="rf-reset"><option value="DAY" ${f.reset === 'DAY' ? 'selected' : ''}>Restarts at 1 every day – applications captured that day across the bank</option><option value="YEAR" ${f.reset !== 'DAY' ? 'selected' : ''}>Runs on through the year (restarts only at end of year)</option></select></label>
+          <label class="f"><span>{SEQ}, the number</span><select id="rf-reset"><option value="DAY" ${f.reset === 'DAY' ? 'selected' : ''}>Restarts at 1 every day, applications captured that day across the bank</option><option value="YEAR" ${f.reset !== 'DAY' ? 'selected' : ''}>Runs on through the year (restarts only at end of year)</option></select></label>
           <label class="f"><span>Characters in the number</span><input id="rf-digits" type="number" min="3" max="8" value="${f.digits}"><div class="hint" id="rf-cap"></div></label>
         </div>
         <div id="rf-check" style="margin-top:10px"></div>
-        <h3 style="margin:14px 0 6px">Preview <small class="muted">(example numbers – the real number comes when the application is first saved)</small></h3><div class="table-wrap"><table><thead><tr><th>Branch</th><th>Type</th><th>Next reference would look like</th></tr></thead><tbody id="rf-prev"></tbody></table></div>
+        <h3 style="margin:14px 0 6px">Preview <small class="muted">(example numbers, the real number comes when the application is first saved)</small></h3><div class="table-wrap"><table><thead><tr><th>Branch</th><th>Type</th><th>Next reference would look like</th></tr></thead><tbody id="rf-prev"></tbody></table></div>
         <div class="btn-row" style="margin-top:14px"><button class="btn-primary" id="rf-save">Save format</button><button id="rf-default">Back to the standard format</button></div>
         <p class="muted" style="margin:12px 0 0;font-size:12.5px">The number counts across all branches, so every reference is unique. In Live the server's date and count are used. Existing references never change; the new format applies to applications captured from now on.</p>
       </div></div>
@@ -201,7 +201,7 @@ const Refs = {
       U.$('#rf-check').innerHTML = c.errors.map(x => `<div class="alert error">✕ ${e(x)}</div>`).join('') + c.warnings.map(x => `<div class="alert warn">! ${e(x)}</div>`).join('');
       const seq = d.reset === 'DAY' ? (S.seqDay === U.dayKey(Store.now()) ? S.seqDayN || 0 : 0) + 1 : (S.seq || 0) + 1;
       U.$('#rf-prev').innerHTML = c.errors.length ? '<tr><td colspan="3" class="empty">Fix the format to see a preview.</td></tr>'
-        : branches.slice(0, 4).map((b, i) => { const type = ['ADVANCE', 'GIFTS', 'CASH_PASSPORT', 'STUDENT_FEES'][i]; return `<tr><td>${e(b.code)} · ${e(b.name)}</td><td>${e(TXN_TYPES[type].label)}</td><td class="mono"><b>${e(Refs.format(seq + i, { branchId: b.id, type, currency: 'USD' }, d))}</b></td></tr>`; }).join('');
+        : branches.slice(0, 4).map((b, i) => { const type = ['ADVANCE', 'GIFTS', 'CASH_PASSPORT', 'STUDENT_FEES'][i]; return `<tr><td>${e(b.code)} ${e(b.name)}</td><td>${e(TXN_TYPES[type].label)}</td><td class="mono"><b>${e(Refs.format(seq + i, { branchId: b.id, type, currency: 'USD' }, d))}</b></td></tr>`; }).join('');
     };
     U.$('#rf-pattern').addEventListener('input', draw);
     U.$('#rf-digits').addEventListener('input', draw);
@@ -228,7 +228,7 @@ const Refs = {
         if (b && (b.shortName || '') !== v) { b.shortName = v; changed.push(`${b.name}: ${v || 'default'}`); }
       });
       if (!changed.length) { UI.toast('Nothing changed.'); return; }
-      Store.audit('BRANCH_SAVED', null, `Branch short names – ${changed.join(', ')}`);
+      Store.audit('BRANCH_SAVED', null, `Branch short names: ${changed.join(', ')}`);
       Store.save(); UI.toast('Short names saved.', 'ok'); Admin.refs();
     });
     // Renumbering the applications whose reference is not in the saved format.
@@ -254,7 +254,7 @@ const Refs = {
   Views.detail = function (id) {
     baseDetail(id);
     const app = Store.app(id);
-    if (app?.formerRef) U.$('#view .card .btn-row > small')?.insertAdjacentHTML('beforeend', ` · former reference <span class="mono">${U.esc(app.formerRef)}</span>`);
+    if (app?.formerRef) U.$('#view .card .btn-row > small')?.insertAdjacentHTML('beforeend', `, former reference <span class="mono">${U.esc(app.formerRef)}</span>`);
   };
   const baseLabel = Views.actionLabel.bind(Views);
   Views.actionLabel = x => (x === 'REFS_RENUMBERED' ? 'References renumbered' : baseLabel(x));

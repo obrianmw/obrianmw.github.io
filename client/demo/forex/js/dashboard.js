@@ -15,7 +15,7 @@ const DASH_PANELS = [
   ['tiles', 'Summary figures', 'Totals, open, awaiting allocation, received and processed this month, overdue reconciliations (the user\'s branch).'],
   ['status', 'Pipeline by status', 'Applications by status (the user\'s branch).'],
   ['type', 'Applications by type', 'Mix of transaction types (the user\'s branch).'],
-  ['trend', 'Received and processed – 30 days', 'Applications received and paid per day (the user\'s branch).'],
+  ['trend', 'Received and processed: 30 days', 'Applications received and paid per day (the user\'s branch).'],
   ['recon', 'Advance payment reconciliation', 'Reconciled, not reconciled and overdue advance payments. Whole bank by default; the user can pick a branch.'],
   ['unrec', 'Unreconciled items', 'Advance payments awaiting reconciliation and their value. Whole bank by default; the user can pick a branch.'],
   ['branch', 'Open applications by branch', 'Open applications per branch.'],
@@ -24,7 +24,7 @@ const DASH_PANELS = [
   ['activity', 'Recent activity', 'Latest actions on applications (the user\'s branch).'],
   ['system', 'System panels', 'Users online, server uptime and health checks. Administrators only: the server reports its health to administrators.', ['ADMIN']],
 ];
-const DASH_DEPARTMENTS ={ INPUTTER: 'Branch operations – inputters', AUTHORISER: 'Branch operations – authorisers', TREASURY: 'Treasury', EC: 'Exchange Control', ADMIN: 'IT / Administration' };
+const DASH_DEPARTMENTS ={ INPUTTER: 'Branch operations, inputters', AUTHORISER: 'Branch operations, authorisers', TREASURY: 'Treasury', EC: 'Exchange Control', ADMIN: 'IT / Administration' };
 
 const Dash = {
   KEY: 'fx-dashboard-view',
@@ -32,7 +32,7 @@ const Dash = {
   healthAt: 0,
   timer: null,
 
-  mode(u = Store.user()) { try { return localStorage.getItem(`${this.KEY}-${u.id}`) || 'graphical'; } catch (e) { return 'graphical'; } },
+  mode(u = Store.user()) { try { return localStorage.getItem(`${this.KEY}-${u.id}`) || 'classic'; } catch (e) { return 'classic'; } },
   setMode(m) { try { localStorage.setItem(`${this.KEY}-${Store.user().id}`, m); } catch (e) { /* private window: not remembered */ } Views.dashboard(); },
 
   apps(u = Store.user()) { return Store.state.apps.filter(a => a.ref && Engine.can('view', a, u)); },
@@ -122,7 +122,7 @@ const Dash = {
     return [...new Set([...Engine.branchesOf(u), ...(Array.isArray(d) ? d : [])])].filter(id => all.includes(id));
   },
 
-  homeLabel(u) { const h = Engine.branchesOf(u); return `${h.length > 1 ? 'My branches' : 'My branch'} – ${h.map(b => UI.branchName(b)).join(', ')}`; },
+  homeLabel(u) { const h = Engine.branchesOf(u); return `${h.length > 1 ? 'My branches' : 'My branch'}: ${h.map(b => UI.branchName(b)).join(', ')}`; },
 
   /* The scope of the ordinary panels: the user's home branch by default. */
   mainScope(u = Store.user()) {
@@ -135,7 +135,7 @@ const Dash = {
     let v = this.pref('scope', 'home');
     if (!opts.some(o => o[0] === v)) v = 'home';
     const ids = v === 'home' ? home : v === 'all' ? allowed : [v];
-    return { v, ids, opts, label: opts.find(o => o[0] === v)[1].replace(/^My branch(es)? – /, '') };
+    return { v, ids, opts, label: opts.find(o => o[0] === v)[1].replace(/^My branch(es)?: /, '') };
   },
 
   /* The scope of a reconciliation panel: the whole bank by default, or the home branch, or any one branch. */
@@ -173,22 +173,22 @@ const Dash = {
     const uOpen = Engine.unreconciled().filter(a => within(us, a) && Recon.visible(a, u)), uLate = uOpen.filter(a => a.recon.dueDate < today), uUsd = U.sum(uOpen, a => Rules.toUSD(a.amount, a.currency));
     const rPct = rAll.length ? rDone.length / rAll.length : 1, uPct = uOpen.length ? 1 - uLate.length / uOpen.length : 1;
     const tone = p => (p > 0.8 ? '#34d399' : p > 0.5 ? '#fbbf24' : '#fb7185');
-    const where = s => s.opts.find(o => o[0] === s.v)[1].replace(/^My branch(es)? – /, '');
+    const where = s => s.opts.find(o => o[0] === s.v)[1].replace(/^My branch(es)?: /, '');
 
     this.drillSets = {
       all: ['All applications', apps], open: ['Open applications', F.open], awaiting: ['Awaiting allocation', F.awaiting], monthIn: ['Received this month', F.monthIn],
       monthPaid: ['Processed (paid) this month', F.monthPaid], unrec: ['Advance payments not reconciled', F.unrec, 'recon'], overdue: ['Reconciliation overdue', F.overdue, 'recon'],
-      rpDone: [`Reconciled – ${where(rs)}`, rDone], rpOpen: [`Not reconciled – ${where(rs)}`, rOpen, 'recon'], rpLate: [`Reconciliation overdue – ${where(rs)}`, rLate, 'recon'],
-      urOpen: [`Unreconciled items – ${where(us)}`, uOpen, 'recon'], urLate: [`Unreconciled items overdue – ${where(us)}`, uLate, 'recon'],
+      rpDone: [`Reconciled: ${where(rs)}`, rDone], rpOpen: [`Not reconciled: ${where(rs)}`, rOpen, 'recon'], rpLate: [`Reconciliation overdue: ${where(rs)}`, rLate, 'recon'],
+      urOpen: [`Unreconciled items: ${where(us)}`, uOpen, 'recon'], urLate: [`Unreconciled items overdue: ${where(us)}`, uLate, 'recon'],
     };
     this.drillDays = { F, label };
     this.scopedApps = apps;
 
-    const feed = cols => `<ul class="soc-feed${cols ? ' cols' : ''}">${recent.map(x => `<li><a href="#/app/${x.appId}">${e(x.ref || '')}</a> ${e(Views.actionLabel(x.action))}<small>${e(x.userName)} · ${U.fmtDateTime(x.at)}</small></li>`).join('') || '<li class="soc-muted">No activity yet.</li>'}</ul>`;
+    const feed = cols => `<ul class="soc-feed${cols ? ' cols' : ''}">${recent.map(x => `<li><a href="#/app/${x.appId}">${e(x.ref || '')}</a> ${e(Views.actionLabel(x.action))}<small>${e(x.userName)}, ${U.fmtDateTime(x.at)}</small></li>`).join('') || '<li class="soc-muted">No activity yet.</li>'}</ul>`;
     const P = {
       status: can('status') && `<div class="soc-panel"><h3>Pipeline by status</h3>${this.bars(byStatus, 'status')}</div>`,
       type: can('type') && `<div class="soc-panel"><h3>Applications by type</h3>${this.donut(byType, apps.length, 'applications', 'type')}</div>`,
-      trend: can('trend') && `<div class="soc-panel"><h3>Received and processed – last 30 days</h3>${this.area([{ label: 'Received', values: F.received, colour: '#38bdf8' }, { label: 'Processed (paid)', values: F.processed, colour: '#34d399' }], F.days.map(label))}</div>`,
+      trend: can('trend') && `<div class="soc-panel"><h3>Received and processed, last 30 days</h3>${this.area([{ label: 'Received', values: F.received, colour: '#38bdf8' }, { label: 'Processed (paid)', values: F.processed, colour: '#34d399' }], F.days.map(label))}</div>`,
       recon: can('recon') && `<div class="soc-panel"><h3>Advance payment reconciliation ${this.select('recScope', rs, 'Advance payment reconciliation: branches')}</h3>
           <div class="soc-center" data-drill="rpDone" tabindex="0">${this.gauge(rPct, tone(rPct), 'reconciled')}</div>
           <div class="soc-key"><span data-drill="rpDone" tabindex="0"><i style="background:#34d399"></i>Reconciled <b>${U.num(rDone.length, 0)}</b></span><span data-drill="rpOpen" tabindex="0"><i style="background:#60a5fa"></i>Not reconciled <b>${U.num(rOpen.length, 0)}</b></span><span data-drill="rpLate" tabindex="0"><i style="background:#fb7185"></i>Overdue <b>${U.num(rLate.length, 0)}</b></span></div></div>`,
@@ -206,16 +206,16 @@ const Dash = {
 
     document.getElementById('view').innerHTML = `
       <div class="soc">
-        <div class="soc-head"><div><h2>Operations dashboard</h2><small>${e(ROLES[u.role])} · ${e(scope.label)} · ${U.fmtDateTime(Store.now())}</small></div>
+        <div class="soc-head"><div><h2>Operations dashboard</h2><small>${e(ROLES[u.role])}, ${e(scope.label)}, ${U.fmtDateTime(Store.now())}</small></div>
           <div class="btn-row">${scope.opts.length > 1 ? `<label class="soc-muted">Branch ${this.select('scope', scope, 'Dashboard branches')}</label>` : ''}${Access.has(u, 'act.capture') ? '<a class="btn btn-primary btn-sm" href="#/new">+ New application</a>' : ''}<button class="btn-sm" id="dash-classic">Classic view</button></div></div>
         ${admin ? this.approvalsPanel() : ''}
         ${showSystem ? '<div id="soc-system" class="soc-grid g-sys"><div class="soc-panel"><div class="soc-muted">Checking the system…</div></div></div>' : ''}
         ${can('tiles') ? `<div class="soc-tiles">
           ${tile('all', U.num(apps.length, 0), 'All applications', '#38bdf8', this.spark(F.received, '#38bdf8'))}
-          ${tile('open', U.num(F.open.length, 0), `Open · ≈ USD ${U.num(F.usdOpen, 0)} to pay`, '#60a5fa')}
+          ${tile('open', U.num(F.open.length, 0), `Open, ≈ USD ${U.num(F.usdOpen, 0)} to pay`, '#60a5fa')}
           ${tile('awaiting', U.num(F.awaiting.length, 0), 'Awaiting allocation', '#a78bfa')}
           ${tile('monthIn', U.num(F.monthIn.length, 0), 'Received this month', '#fbbf24', this.spark(F.received.slice(-14), '#fbbf24'))}
-          ${tile('monthPaid', U.num(F.monthPaid.length, 0), `Processed this month · ≈ USD ${U.num(F.usdPaidMonth, 0)}`, '#34d399', this.spark(F.processed, '#34d399'))}
+          ${tile('monthPaid', U.num(F.monthPaid.length, 0), `Processed this month, ≈ USD ${U.num(F.usdPaidMonth, 0)}`, '#34d399', this.spark(F.processed, '#34d399'))}
           ${tile('overdue', U.num(F.overdue.length, 0), `Reconciliation overdue (of ${F.unrec.length} open)`, F.overdue.length ? '#fb7185' : '#34d399', '', F.overdue.length > 0)}
         </div>` : ''}
         ${row('g2', 'status', 'type')}
@@ -271,7 +271,7 @@ const Dash = {
     const age = document.getElementById('soc-age');
     if (age && this.healthAt) {
       const sec = Math.max(0, Math.round((Date.now() - this.healthAt) / 1000)), stale = sec * 1000 > this.STALE_MS;
-      age.textContent = stale ? `not updated for ${sec} s – the server is not answering` : sec < 2 ? 'just now' : `${sec} s ago`;
+      age.textContent = stale ? `not updated for ${sec} s, the server is not answering` : sec < 2 ? 'just now' : `${sec} s ago`;
       age.style.color = stale ? '#fb7185' : '';
       if (stale && !this.sysBusy && !document.hidden) this.system();
     }
@@ -284,7 +284,7 @@ const Dash = {
     if (this.drillSets[kind]) [title, list, recon] = this.drillSets[kind];
     else if (kind === 'status') { title = `Status: ${STATUS[val]?.label}`; list = apps.filter(a => a.status === val); }
     else if (kind === 'type') { title = `Type: ${TXN_TYPES[val]?.label}`; list = apps.filter(a => a.type === val); }
-    else if (kind === 'branch') { title = `Open applications – ${UI.branchName(val)}`; list = F.open.filter(a => a.branchId === val); }
+    else if (kind === 'branch') { title = `Open applications: ${UI.branchName(val)}`; list = F.open.filter(a => a.branchId === val); }
     else if (kind === 'ccy') { title = `Open applications in ${val}`; list = F.open.filter(a => a.currency === val); }
     else if (kind === 'day') { const i = Number(val); title = `${U.fmtDate(F.days[i])}: received and processed`; list = [...new Set([...F.recvApps[i], ...F.procApps[i]])]; }
     else if (kind === 'online') return this.onlineModal(val);
@@ -347,21 +347,21 @@ const Dash = {
     const add = (state, text) => checks.push(`<div class="soc-check ${state}"><i></i>${text}</div>`);
     if (h.prototype) {
       add('ok', 'Browser-only prototype: the data is kept in this browser');
-      add('ok', `${h.db.big ? 'Data kept in the large browser store (IndexedDB)' : `Data stored: ${size(h.db.bytes)}`} · ${U.num(h.db.apps, 0)} applications`);
+      add('ok', `${h.db.big ? 'Data kept in the large browser store (IndexedDB)' : `Data stored: ${size(h.db.bytes)}`}, ${U.num(h.db.apps, 0)} applications`);
       add('ok', 'Only this browser is online: the prototype has no server, uptime or backups');
     } else {
-      add('ok', `Server up ${dur(up)} · since ${U.fmtDateTime(h.startedAt)} on ${e(h.computer || '')}`);
-      add('ok', `Database ${size(h.db.bytes)} · ${U.num(h.db.apps, 0)} applications · ${U.num(h.db.files, 0)} files`);
+      add('ok', `Server up ${dur(up)}, since ${U.fmtDateTime(h.startedAt)} on ${e(h.computer || '')}`);
+      add('ok', `Database ${size(h.db.bytes)}, ${U.num(h.db.apps, 0)} applications, ${U.num(h.db.files, 0)} files`);
       const freePct = h.disk.total ? h.disk.free / h.disk.total : 1;
       add(freePct < 0.05 ? 'bad' : freePct < 0.15 ? 'warn' : 'ok', `Disk: ${size(h.disk.free)} free of ${size(h.disk.total)} (${Math.round(freePct * 100)}%)`);
       const ageH = h.backup?.at ? (Date.now() - new Date(h.backup.at)) / 3600000 : null;
-      add(!h.backup ? 'warn' : !h.backup.ok ? 'bad' : ageH > 30 ? 'warn' : 'ok', h.backup ? `Last backup ${U.fmtDateTime(h.backup.at)}${h.backup.ok ? '' : ' – FAILED'} (${e(h.backup.kind || '')})` : 'No backup has run yet');
+      add(!h.backup ? 'warn' : !h.backup.ok ? 'bad' : ageH > 30 ? 'warn' : 'ok', h.backup ? `Last backup ${U.fmtDateTime(h.backup.at)}${h.backup.ok ? '' : ': FAILED'} (${e(h.backup.kind || '')})` : 'No backup has run yet');
       const blocked = Store.state.audit.filter(x => x.action === 'UPLOAD_BLOCKED' && Date.now() - new Date(x.at) < 86400000).length;
       add(h.scanner.mode === 'off' ? 'warn' : !h.scanner.program ? (h.scanner.mode === 'required' ? 'bad' : 'warn') : blocked ? 'warn' : 'ok',
-        `Virus scan: ${h.scanner.mode === 'off' ? 'switched off' : h.scanner.program ? e(h.scanner.program) : 'no scanner found'}${blocked ? ` · ${blocked} upload(s) refused in 24 h` : ''}`);
+        `Virus scan: ${h.scanner.mode === 'off' ? 'switched off' : h.scanner.program ? e(h.scanner.program) : 'no scanner found'}${blocked ? `, ${blocked} upload(s) refused in 24 h` : ''}`);
       add(h.cbs.mode === 'cbs' ? 'ok' : 'warn', h.cbs.mode === 'cbs' ? `Core banking link: ${e(h.cbs.url)}` : 'Core banking: simulated (no cbs.url set)');
       add(h.incidents ? 'bad' : 'ok', h.incidents ? `${h.incidents} server stop(s) without the root password to acknowledge` : 'No unacknowledged server stops');
-      add('ok', `${e(h.runtime)} · ${h.threads} threads · ${h.sessions} session(s)${h.memory ? ` · memory ${size(h.memory.used)} of ${size(h.memory.max)}` : ''} · ${e(h.environment)}`);
+      add('ok', `${e(h.runtime)}, ${h.threads} threads, ${h.sessions} session(s)${h.memory ? `, memory ${size(h.memory.used)} of ${size(h.memory.max)}` : ''}, ${e(h.environment)}`);
     }
     let activeBlocks = [];
     if (!h.prototype && typeof Live !== 'undefined') { try { activeBlocks = (await Live.api('POST', '/api/admin/login-blocks', {})).blocks || []; } catch (err) { /* older server */ } }
@@ -373,8 +373,8 @@ const Dash = {
       <div class="soc-panel"><h3>Users online <small>last 2 minutes</small></h3>${this.donut([{ key: 'on', label: 'Online', value: on.length, colour: '#34d399' }, { key: 'off', label: 'Not online', value: active.length - on.length, colour: '#334155' }], on.length, `of ${active.length} online`, 'online')}
         <div class="soc-key">${byRole.filter(r => r.value).map(r => `<span data-drill="online:${r.key}" tabindex="0"><i style="background:${r.colour}"></i>${e(r.label)} <b>${r.value}</b></span>`).join('') || '<span class="soc-muted">Nobody else online.</span>'}</div></div>
       <div class="soc-panel"><h3>Server uptime</h3><div class="soc-uptime ${worst}"><div class="soc-clock" id="soc-clock" role="timer" aria-label="Up ${e(this.clock().text)}">${this.clock().html}</div>
-        <small>${h.prototype ? 'this browser session · prototype, no server' : `since ${U.fmtDateTime(h.startedAt)}`}</small></div>
-        <div class="soc-muted" style="margin-top:8px">Checked ${U.fmtDateTime(h.now)} · <span id="soc-age">just now</span> · live, refreshes every ${this.REFRESH_MS / 1000} s</div></div>
+        <small>${h.prototype ? 'this browser session, prototype, no server' : `since ${U.fmtDateTime(h.startedAt)}`}</small></div>
+        <div class="soc-muted" style="margin-top:8px">Checked ${U.fmtDateTime(h.now)}, <span id="soc-age">just now</span>, live, refreshes every ${this.REFRESH_MS / 1000} s</div></div>
       <div class="soc-panel"><h3>System health <span class="soc-dot ${worst}"></span></h3>${checks.join('')}</div>
       ${this.securityPanel(sec)}`;
   },
@@ -441,7 +441,7 @@ const Dash = {
       </div>
       <div class="soc-grid g2" style="margin:0">
         <div>${r.alerts.length ? r.alerts.map(([st, t]) => `<div class="soc-check ${st}"><i></i>${e(t)}</div>`).join('') : '<div class="soc-check ok"><i></i>No brute-force, password-spraying or other suspect sign-in activity</div>'}</div>
-        <div>${r.sources.length ? `<div class="soc-muted" style="margin-bottom:4px">Where failed sign-ins came from</div>${this.bars(r.sources.slice(0, 5).map(v => ({ key: `ip=${v.ip}`, label: `${v.ip} · ${v.accounts.size} account(s)`, value: v.fails, colour: v.fails >= 10 || v.accounts.size >= 3 ? '#fb7185' : '#fbbf24' })), 'sec')}` : '<div class="soc-muted">No failed sign-ins.</div>'}</div>
+        <div>${r.sources.length ? `<div class="soc-muted" style="margin-bottom:4px">Where failed sign-ins came from</div>${this.bars(r.sources.slice(0, 5).map(v => ({ key: `ip=${v.ip}`, label: `${v.ip}, ${v.accounts.size} account(s)`, value: v.fails, colour: v.fails >= 10 || v.accounts.size >= 3 ? '#fb7185' : '#fbbf24' })), 'sec')}` : '<div class="soc-muted">No failed sign-ins.</div>'}</div>
       </div>
       <div style="margin-top:8px"><a class="soc-more" href="javascript:void 0" data-drill="sec:all">View sign-in security events (7 days) →</a></div></div>`;
   },
@@ -452,7 +452,7 @@ const Dash = {
       : filter.startsWith('ip=') ? all.filter(x => (x.ip || 'this computer') === filter.slice(3)) : all.filter(x => x.action === filter);
     const title = !filter || filter === 'all' ? 'Sign-in security events' : filter === 'unknown' ? 'Sign-ins for user names that do not exist' : filter === 'reset' ? 'Password reset abuse'
       : filter.startsWith('ip=') ? `Sign-in events from ${filter.slice(3)}` : this.SEC[filter]?.[0] || filter;
-    UI.modal({ title: `${title} – last 7 days (${list.length})`, wide: true, closeLabel: 'Close',
+    UI.modal({ title: `${title}, last 7 days (${list.length})`, wide: true, closeLabel: 'Close',
       body: list.length ? `<div class="table-wrap"><table><thead><tr><th>When</th><th>Event</th><th>User tried</th><th>From</th><th>Details</th></tr></thead><tbody>${list.map(x => `<tr>
           <td>${U.fmtDateTime(x.at)}</td><td>${e(this.SEC[x.action][0])}</td><td>${e(x.account || '–')}${x.unknown ? ' <small class="muted">(no such user)</small>' : ''}</td><td>${e(x.ip || '–')}</td><td><small>${e(x.details || '')}</small></td></tr>`).join('')}</tbody></table></div>
         <p class="muted" style="margin-top:8px">Computers blocked for too many failures can be released under Administration → Users. Locked accounts are unlocked there too.</p>`
@@ -475,8 +475,8 @@ const Dash = {
     if (!items.length) return '';
     return `<div class="soc-panel" style="margin-bottom:12px;border-color:#b45309"><h3>User changes awaiting approval <span class="soc-dot warn"></span> <small>${items.length}</small></h3>
       <ul class="soc-feed">${items.map(x => `<li data-drill="${x.access ? 'apacc' : `apu:${e(x.u.id)}`}" tabindex="0" style="cursor:pointer">
-        <b>${x.access ? 'Access rights' : e(x.u.name)}</b> <span class="soc-muted">· ${e(x.kind)}</span> – ${e(x.what)}
-        <small>asked for by ${e(x.by || '–')}${x.at ? ` · ${U.fmtDateTime(x.at)}` : ''}</small></li>`).join('')}</ul></div>`;
+        <b>${x.access ? 'Access rights' : e(x.u.name)}</b> <span class="soc-muted">· ${e(x.kind)}</span>: ${e(x.what)}
+        <small>asked for by ${e(x.by || '–')}${x.at ? `, ${U.fmtDateTime(x.at)}` : ''}</small></li>`).join('')}</ul></div>`;
   },
 
   approvalModal(id) {
@@ -507,7 +507,7 @@ const Dash = {
     let buttons = '';
     if (isNew) buttons = u.createdBy === me.id && Approvals.needed() ? '<button class="btn-sm btn-danger" data-ap="withdrawNew">Withdraw</button>' : '<button class="btn-sm btn-success" data-ap="approveNew">Approve</button><button class="btn-sm btn-danger" data-ap="rejectNew">Reject</button>';
     else buttons = Approvals.decideButtons(me, p, [u.id], 'data-ap="change" data-apc');
-    const m = UI.modal({ title: `${u.name} – ${isNew ? 'new user awaiting approval' : 'change awaiting approval'}`, wide: true, closeLabel: 'Close',
+    const m = UI.modal({ title: `${u.name}: ${isNew ? 'new user awaiting approval' : 'change awaiting approval'}`, wide: true, closeLabel: 'Close',
       body: `<div class="btn-row" style="justify-content:flex-end;margin-bottom:8px">${buttons}</div>
         <h3 style="margin:0 0 6px">${isNew ? 'Request' : 'Change asked for'}</h3>${request}
         <h3 style="margin:14px 0 6px">User details now</h3><div class="table-wrap">${details}</div>
@@ -526,7 +526,7 @@ const Dash = {
     const show = active.filter(u => filter === 'off' ? !recent.has(u.id) : recent.has(u.id) && (filter === 'on' || !filter || u.role === filter));
     const groups = new Map();
     show.forEach(u => Engine.branchesOf(u).slice(0, 1).forEach(b => { if (!groups.has(b)) groups.set(b, []); groups.get(b).push(u); }));
-    const title = filter === 'off' ? 'Users not online' : filter && filter !== 'on' ? `Online – ${DASH_DEPARTMENTS[filter]}` : 'Users online';
+    const title = filter === 'off' ? 'Users not online' : filter && filter !== 'on' ? `Online: ${DASH_DEPARTMENTS[filter]}` : 'Users online';
     UI.modal({ title: `${title} (${show.length})`, wide: true, closeLabel: 'Close',
       body: [...groups.entries()].sort((a, b) => UI.branchName(a[0]).localeCompare(UI.branchName(b[0]))).map(([b, list]) => `<h3 style="margin:12px 0 6px">${e(UI.branchName(b))} <small class="muted">${list.length}</small></h3>
         <div class="table-wrap"><table><thead><tr><th>User</th><th>Department</th><th>Branches</th><th>Last active</th></tr></thead><tbody>${list.map(u => { const s = recent.get(u.id);
@@ -537,51 +537,57 @@ const Dash = {
 window.__dashLoadedAt = new Date().toISOString();
 
 (() => {
-  // Styles of the operations-centre look: a dark canvas in both the light and the dark theme.
+  // Styles of the graphical dashboard. Colours come from the theme: the page's own light surfaces in light mode, a dark
+  // canvas in dark mode (html[data-theme=dark], set by Brand.paint).
   const css = `
-  .soc { --soc-bg:#0b1220; --soc-panel:#111a2e; --soc-line:#1f2b46; --soc-ink:#e2e8f0; --soc-ink2:#94a3b8; --soc-track:#1e293b;
-    background:var(--soc-bg); color:var(--soc-ink); border-radius:14px; padding:16px; margin:-4px 0 0; }
-  .soc a { color:#7dd3fc; } .soc h2 { margin:0; color:#f8fafc; font-size:18px; } .soc h3 { margin:0 0 10px; font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--soc-ink2); display:flex; align-items:center; gap:8px; }
+  .soc { --soc-bg:transparent; --soc-panel:var(--card); --soc-line:var(--line); --soc-ink:var(--ink); --soc-ink2:var(--ink-3); --soc-track:#e8ecf2;
+    --soc-strong:var(--ink); --soc-inset:var(--grey-50); --soc-ctl:var(--card); --soc-ctl-line:var(--line); --soc-link:var(--blue); --soc-hover:var(--blue); --soc-gridline:#e8ecf2;
+    background:var(--soc-bg); color:var(--soc-ink); border-radius:var(--radius); padding:0; margin:-4px 0 0; }
+  html[data-theme="dark"] .soc { --soc-bg:#0b1220; --soc-panel:#111a2e; --soc-line:#1f2b46; --soc-ink:#e2e8f0; --soc-ink2:#94a3b8; --soc-track:#1e293b;
+    --soc-strong:#f8fafc; --soc-inset:#0f172a; --soc-ctl:#1e293b; --soc-ctl-line:#334155; --soc-link:#7dd3fc; --soc-hover:#38bdf8; --soc-gridline:#1e293b; padding:16px; }
+  /* bright chart colours are darkened on a light background so the numbers stay readable */
+  html:not([data-theme="dark"]) .soc-tile .v, html:not([data-theme="dark"]) .soc-queues a.alert b { filter:brightness(.72) saturate(1.2); }
+  .soc a { color:var(--soc-link); } .soc h2 { margin:0; color:var(--soc-strong); font-size:18px; } .soc h3 { margin:0 0 10px; font-size:14px; font-weight:650; color:var(--soc-ink2); display:flex; align-items:center; gap:8px; }
   .soc h3 small { text-transform:none; letter-spacing:0; font-weight:400; }
   .soc-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; } .soc-head small { color:var(--soc-ink2); }
-  .soc .btn-sm, .soc .btn { background:#1e293b; color:#e2e8f0; border-color:#334155; } .soc .btn-primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .soc .btn-sm, .soc .btn { background:var(--soc-ctl); color:var(--soc-ink); border-color:var(--soc-ctl-line); } .soc .btn-primary { background:#2563eb; border-color:#2563eb; color:#fff; }
   .soc-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; margin-bottom:12px; }
-  .soc-tile { background:var(--soc-panel); border:1px solid var(--soc-line); border-radius:12px; padding:12px 14px; cursor:pointer; position:relative; overflow:hidden; }
-  .soc-tile:hover, .soc-tile:focus { border-color:#38bdf8; outline:none; box-shadow:0 0 0 1px #38bdf8 inset, 0 0 18px rgba(56,189,248,.18); }
-  .soc-tile.alert { border-color:#7f1d1d; box-shadow:0 0 16px rgba(251,113,133,.18); }
+  .soc-tile { background:var(--soc-panel); border:1px solid var(--soc-line); border-radius:var(--radius); padding:12px 14px; cursor:pointer; position:relative; overflow:hidden; }
+  .soc-tile:hover, .soc-tile:focus { border-color:var(--soc-hover); outline:none; box-shadow:0 0 0 1px var(--soc-hover) inset; }
+  .soc-tile.alert { border-color:#d9485f; }
   .soc-tile .v { font-size:28px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; } .soc-tile .l { color:var(--soc-ink2); font-size:12.5px; margin-top:2px; }
   .soc-spark { width:100%; height:26px; margin-top:6px; }
   .soc-grid { display:grid; gap:12px; margin-bottom:12px; } .soc-grid.g2 { grid-template-columns:1fr 1fr; } .soc-grid.g21 { grid-template-columns:2fr 1fr; } .soc-grid.g3, .soc-grid.g-sys { grid-template-columns:1fr 1fr 1fr; }
   @media (max-width: 1000px) { .soc-grid.g2, .soc-grid.g21, .soc-grid.g3, .soc-grid.g-sys { grid-template-columns:1fr; } }
-  .soc-panel { background:var(--soc-panel); border:1px solid var(--soc-line); border-radius:12px; padding:14px; min-width:0; }
+  .soc-panel { background:var(--soc-panel); border:1px solid var(--soc-line); border-radius:var(--radius); padding:14px; min-width:0; }
   .soc-muted { color:var(--soc-ink2); font-size:12.5px; }
   .soc-bars { display:flex; flex-direction:column; gap:7px; } .soc-bar { display:grid; grid-template-columns:minmax(70px, 38%) 1fr auto; gap:8px; align-items:center; cursor:pointer; font-size:12.5px; }
   .soc-bar .l { color:var(--soc-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .soc-bar .t { background:var(--soc-track); border-radius:6px; height:12px; overflow:hidden; }
-  .soc-bar .t span { display:block; height:100%; border-radius:6px; box-shadow:0 0 10px currentColor; } .soc-bar .v { min-width:34px; text-align:right; font-variant-numeric:tabular-nums; color:#f8fafc; }
-  .soc-bar:hover .l, .soc-bar:focus .l { color:#7dd3fc; } .soc-bar:focus { outline:none; }
+  .soc-bar .t span { display:block; height:100%; border-radius:4px; } .soc-bar .v { min-width:34px; text-align:right; font-variant-numeric:tabular-nums; color:var(--soc-strong); }
+  .soc-bar:hover .l, .soc-bar:focus .l { color:var(--soc-link); } .soc-bar:focus { outline:none; }
   .soc-donut { display:flex; gap:14px; align-items:center; flex-wrap:wrap; } .soc-donut svg { width:150px; height:150px; flex:none; } .soc-donut circle[data-drill] { cursor:pointer; } .soc-donut circle[data-drill]:hover { stroke-width:22; }
-  .soc-big { fill:#f8fafc; font-size:22px; font-weight:700; } .soc-small { fill:var(--soc-ink2); font-size:10px; }
-  .soc-legend { list-style:none; margin:0; padding:0; display:grid; gap:4px; flex:1; min-width:150px; font-size:12.5px; } .soc-legend li { display:flex; align-items:center; gap:7px; cursor:pointer; } .soc-legend li:hover { color:#7dd3fc; }
+  .soc-big { fill:var(--soc-strong); font-size:22px; font-weight:700; } .soc-small { fill:var(--soc-ink2); font-size:10px; }
+  .soc-legend { list-style:none; margin:0; padding:0; display:grid; gap:4px; flex:1; min-width:150px; font-size:12.5px; } .soc-legend li { display:flex; align-items:center; gap:7px; cursor:pointer; } .soc-legend li:hover { color:var(--soc-link); }
   .soc-legend b { margin-left:auto; font-variant-numeric:tabular-nums; } .soc-legend i, .soc-key i { width:10px; height:10px; border-radius:3px; display:inline-block; flex:none; }
-  .soc-area { width:100%; height:auto; } .soc-area rect { cursor:pointer; } .soc-area rect:hover { fill:rgba(148,163,184,.12); } .soc-grid line, .soc-area .soc-grid { stroke:#1e293b; } .soc-axis { fill:var(--soc-ink2); font-size:9px; }
-  .soc-key { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12.5px; } .soc-key span { display:inline-flex; align-items:center; gap:6px; } .soc-key span[data-drill] { cursor:pointer; } .soc-key span[data-drill]:hover { color:#7dd3fc; }
+  .soc-area { width:100%; height:auto; } .soc-area rect { cursor:pointer; } .soc-area rect:hover { fill:rgba(148,163,184,.12); } .soc-grid line, .soc-area .soc-grid { stroke:var(--soc-gridline); } .soc-axis { fill:var(--soc-ink2); font-size:9px; }
+  .soc-key { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12.5px; } .soc-key span { display:inline-flex; align-items:center; gap:6px; } .soc-key span[data-drill] { cursor:pointer; } .soc-key span[data-drill]:hover { color:var(--soc-link); }
   .soc-center { display:flex; justify-content:center; cursor:pointer; } .soc-gauge { width:220px; max-width:100%; }
-  .soc-queues { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .soc-queues a { background:#0f172a; border:1px solid var(--soc-line); border-radius:10px; padding:8px 10px; color:var(--soc-ink); text-decoration:none; display:flex; flex-direction:column; }
-  .soc-queues a b { font-size:20px; color:#f8fafc; } .soc-queues a span { font-size:12px; color:var(--soc-ink2); } .soc-queues a.alert { border-color:#7c2d12; } .soc-queues a.alert b { color:#fbbf24; } .soc-queues a:hover { border-color:#38bdf8; }
+  .soc-queues { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .soc-queues a { background:var(--soc-inset); border:1px solid var(--soc-line); border-radius:var(--radius); padding:8px 10px; color:var(--soc-ink); text-decoration:none; display:flex; flex-direction:column; }
+  .soc-queues a b { font-size:20px; color:var(--soc-strong); } .soc-queues a span { font-size:12px; color:var(--soc-ink2); } .soc-queues a.alert { border-color:#d97706; } .soc-queues a.alert b { color:#fbbf24; } .soc-queues a:hover { border-color:var(--soc-hover); }
   .soc-feed { list-style:none; margin:0; padding:0; display:grid; gap:7px; font-size:12.5px; } .soc-feed.cols { grid-template-columns:1fr 1fr; } .soc-feed small { display:block; color:var(--soc-ink2); }
   .soc-check { display:flex; align-items:center; gap:8px; font-size:12.5px; padding:4px 0; border-bottom:1px solid var(--soc-line); } .soc-check:last-child { border-bottom:0; }
   .soc-check i, .soc-dot { width:9px; height:9px; border-radius:50%; flex:none; display:inline-block; }
-  .soc-check.ok i, .soc-dot.ok { background:#34d399; box-shadow:0 0 8px #34d399; } .soc-check.warn i, .soc-dot.warn { background:#fbbf24; box-shadow:0 0 8px #fbbf24; } .soc-check.bad i, .soc-dot.bad { background:#fb7185; box-shadow:0 0 8px #fb7185; }
-  .soc-uptime { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:18px 6px; border-radius:12px; background:#0f172a; border:1px solid var(--soc-line); }
+  .soc-check.ok i, .soc-dot.ok { background:#22c55e; } .soc-check.warn i, .soc-dot.warn { background:#f59e0b; } .soc-check.bad i, .soc-dot.bad { background:#ef4444; }
+  .soc-uptime { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:18px 6px; border-radius:var(--radius); background:var(--soc-inset); border:1px solid var(--soc-line); }
   .soc-uptime small { color:var(--soc-ink2); font-size:12.5px; margin-top:6px; }
   .soc-clock { display:flex; align-items:flex-start; gap:4px; font-variant-numeric:tabular-nums; } .soc-clock span { display:flex; flex-direction:column; align-items:center; }
-  .soc-clock b { font-size:28px; line-height:1.1; color:#f8fafc; } .soc-clock i { font-style:normal; font-size:10px; letter-spacing:.06em; color:var(--soc-ink2); margin-top:2px; } .soc-clock em { font-style:normal; font-size:24px; line-height:1.15; color:var(--soc-ink2); }
+  .soc-clock b { font-size:28px; line-height:1.1; color:var(--soc-strong); } .soc-clock i { font-style:normal; font-size:10px; color:var(--soc-ink2); margin-top:2px; } .soc-clock em { font-style:normal; font-size:24px; line-height:1.15; color:var(--soc-ink2); }
   @media (max-width: 1300px) { .soc-clock b { font-size:22px; } .soc-clock em { font-size:19px; } }
-  .soc-uptime.ok { box-shadow:0 0 22px rgba(52,211,153,.15) inset; } .soc-uptime.warn { box-shadow:0 0 22px rgba(251,191,36,.18) inset; } .soc-uptime.bad { box-shadow:0 0 22px rgba(251,113,133,.22) inset; }
+  .soc-uptime.ok { border-color:#22c55e; } .soc-uptime.warn { border-color:#f59e0b; } .soc-uptime.bad { border-color:#ef4444; }
   .soc .card { background:var(--soc-panel); border-color:var(--soc-line); color:var(--soc-ink); --ink:var(--soc-ink); --ink-2:var(--soc-ink2); --ink-3:var(--soc-ink2); --line:var(--soc-line); --card:var(--soc-panel); }
-  .soc .card .card-h { border-color:var(--soc-line); } .soc .kpi { background:#0f172a; border-color:var(--soc-line); color:var(--soc-ink); }
+  .soc .card .card-h { border-color:var(--soc-line); } .soc .kpi { background:var(--soc-inset); border-color:var(--soc-line); color:var(--soc-ink); }
   #view.dash-full { max-width:none; flex:1; display:flex; flex-direction:column; } #view.dash-wide { max-width:none; } #view.dash-full > .soc { flex:1; }
-  .soc-sel { margin-left:auto; background:#0f172a; color:var(--soc-ink); border:1px solid #334155; border-radius:7px; padding:3px 6px; font:inherit; font-size:12px; text-transform:none; letter-spacing:0; max-width:60%; }
+  .soc-sel { margin-left:auto; background:var(--soc-ctl); color:var(--soc-ink); border:1px solid var(--soc-ctl-line); border-radius:6px; padding:3px 6px; font:inherit; font-size:12px; max-width:60%; }
   .soc-head .soc-sel { margin-left:6px; max-width:none; } .soc-head label { display:inline-flex; align-items:center; }
   .soc-key .soc-more { margin-left:auto; font-weight:600; }
   .dash-br { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; } .dash-br label { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; }`;
@@ -605,7 +611,7 @@ window.__dashLoadedAt = new Date().toISOString();
       U.$('#dash-graphical').addEventListener('click', () => Dash.setMode('graphical'));
       return;
     }
-    UI.setTitle('Dashboard', `${ROLES[u.role]} · ${UI.branchName(Engine.workingBranch(u))}`);
+    UI.setTitle('Dashboard', `${ROLES[u.role]}, ${UI.branchName(Engine.workingBranch(u))}`);
     Dash.render();
     view.classList.add('dash-full');
   };
@@ -661,7 +667,7 @@ const DashAdmin = {
             return `<tr><td><b>${e(u.name)}</b><br><small class="muted">${e(ROLES[u.role])}</small></td>
               <td>${e(home.map(b => UI.branchName(b)).join(', '))}</td>
               <td><select data-dbu="${u.id}" aria-label="Dashboard branches for ${e(u.name)}">
-                  <option value="" ${mode === '' ? 'selected' : ''}>${u.role === 'ADMIN' ? 'Standard – all branches' : 'Standard – own branch only'}</option>
+                  <option value="" ${mode === '' ? 'selected' : ''}>${u.role === 'ADMIN' ? 'Standard, all branches' : 'Standard, own branch only'}</option>
                   <option value="ALL" ${mode === 'ALL' ? 'selected' : ''}>All branches</option>
                   <option value="PICK" ${mode === 'PICK' ? 'selected' : ''}>Own branch plus chosen branches…</option></select>
                 ${mode === 'PICK' ? `<div class="dash-br">${S.branches.map(b => { const own = home.includes(b.id);
@@ -690,7 +696,7 @@ const DashAdmin = {
     const changes = [...new Set([...Object.keys(before), ...Object.keys(after)])].map(id => {
       const u = Store.userById(id);
       const a = u && this.describe(before[id], u), b = u && this.describe(after[id], u);
-      return u && a !== b ? { field: `${u.name} – Dashboard branches`, from: a, to: b } : null;
+      return u && a !== b ? { field: `${u.name}: Dashboard branches`, from: a, to: b } : null;
     }).filter(Boolean);
     const A = Store.state.access = Store.state.access || { roles: {}, users: {} };
     if (Object.keys(after).length) A.dash = after; else delete A.dash;

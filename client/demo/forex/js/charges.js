@@ -3,22 +3,22 @@
 /* Bank charges by transaction type and currency.
 
    A tariff is a list of charge rules. Each rule:
-     · applies only to the transaction types ticked on it (types are attached explicitly – a rule with no type
+    , applies only to the transaction types ticked on it (types are attached explicitly, a rule with no type
        applies to nothing), and optionally only to applications in some currencies (none ticked = any currency);
-     · is a percentage of the transaction amount or a fixed amount;
-     · is expressed in MWK (local currency), USD, EUR or the currency applied for. Minimum and maximum (for a
+    , is a percentage of the transaction amount or a fixed amount;
+    , is expressed in MWK (local currency), USD, EUR or the currency applied for. Minimum and maximum (for a
        percentage) are in the same currency.
    Conversion to MWK, for every line:
-     · MWK – as is;
-     · the currency applied for – at the allocation rate (MWK per unit); before allocation, the indicative rate;
-     · USD / EUR when it is the allocated currency – allocation rate ÷ allocation cross rate;
-     · USD / EUR otherwise – allocation rate ÷ the cross rate from the indicative rates (units per unit applied);
+    , MWK, as is;
+    , the currency applied for, at the allocation rate (MWK per unit); before allocation, the indicative rate;
+    , USD / EUR when it is the allocated currency, allocation rate ÷ allocation cross rate;
+    , USD / EUR otherwise, allocation rate ÷ the cross rate from the indicative rates (units per unit applied);
        before allocation, the indicative rate.
    Each line keeps its currency amount, the rate used and the MWK amount, so the client advice, the Balances card,
    the automatic debit (js/funding.js) and the reports all use the same figures. Charges on an allocation follow the
    tariff until it is funded, then stay fixed.
    Kept in Store.state.charges (Live: config document "charges"). Maintained by Administrator, Treasury and Exchange
-   Control (access right "Maintain charges"); everyone can view it. The figures in DEFAULT_CHARGES are samples – set
+   Control (access right "Maintain charges"); everyone can view it. The figures in DEFAULT_CHARGES are samples, set
    the bank's own tariff before go-live. */
 
 const CHARGE_BASES = { PERCENT: 'Percentage of the amount', FIXED: 'Fixed amount' };
@@ -102,7 +102,7 @@ const Charges = {
   },
   scope(r) {
     const t = r.types || [];
-    return `${!t.length ? 'No transaction type – not applied' : t.length === ALL_TYPES().length ? 'All transaction types' : t.map(x => TXN_TYPES[x]?.label.split(' (')[0] || x).join(', ')} · ${r.currencies?.length ? `applications in ${r.currencies.join(', ')}` : 'any currency applied for'}`;
+    return `${!t.length ? 'No transaction type, not applied' : t.length === ALL_TYPES().length ? 'All transaction types' : t.map(x => TXN_TYPES[x]?.label.split(' (')[0] || x).join(', ')}, ${r.currencies?.length ? `applications in ${r.currencies.join(', ')}` : 'any currency applied for'}`;
   },
 
   table(c, title = 'Charges') {
@@ -116,7 +116,7 @@ const Charges = {
     const est = this.forApp(app);
     const allocs = (app.allocations || []).filter(a => a.status !== 'FORFEITED' && a.status !== 'CANCELLED');
     return `<div class="card"><div class="card-h"><h2>Charges</h2><small><a href="#/charges">${this.canEdit() ? 'Tariff' : 'View tariff'}</a></small></div><div class="card-b">
-      ${allocs.map(a => `<small class="muted" style="display:block;margin-top:6px">Allocation ${U.fmtDate(a.at)} · ${U.money(a.allocAmount ?? a.amount, a.allocCurrency || app.currency)} at ${U.num(a.rate, 4)}${a.status === 'AWAITING_FUNDING' ? ' – follows the current tariff until funded' : ' – fixed'}:</small>${this.table(this.forAlloc(app, a), 'Charges')}`).join('')}
+      ${allocs.map(a => `<small class="muted" style="display:block;margin-top:6px">Allocation ${U.fmtDate(a.at)}, ${U.money(a.allocAmount ?? a.amount, a.allocCurrency || app.currency)} at ${U.num(a.rate, 4)}${a.status === 'AWAITING_FUNDING' ? ', follows the current tariff until funded' : ', fixed'}:</small>${this.table(this.forAlloc(app, a), 'Charges')}`).join('')}
       ${allocs.length ? `<table class="proj" style="margin-top:6px"><tbody><tr><th>Charges on this application</th><th class="num">MWK ${U.num(this.ofApp(app))}</th></tr></tbody></table>` : `<small class="muted">Estimate on the amount applied (${U.money(app.amount, app.currency)} ≈ MWK ${U.num(est.base)}, indicative rates):</small>${this.table(est, 'Estimated charges')}`}
     </div></div>`;
   },
@@ -126,7 +126,7 @@ const Charges = {
      (transaction types and currencies as tick boxes), then Save or Cancel; Add charge opens a new one for editing.
      Each save and delete is audited. Everyone else sees the tariff read-only. */
   editing: null,          // { id, row, isNew }
-  rowLine(r) { return `${r.name}: ${this.describe(r)} (${this.scope(r)})${r.active === false ? ' – inactive' : ''}`; },
+  rowLine(r) { return `${r.name}: ${this.describe(r)} (${this.scope(r)})${r.active === false ? ', inactive' : ''}`; },
 
   page() {
     const edit = this.canEdit(), e = U.esc;
@@ -167,7 +167,7 @@ const Charges = {
     const rows = rules.map(r => (ed && ed.id === r.id ? editRow(ed.row) : viewRow(r)));
     if (ed?.isNew) rows.push(editRow(ed.row));
     document.getElementById('view').innerHTML = `
-      <div class="alert info" style="margin-bottom:12px"><div>Each charge applies only to the <b>transaction types ticked</b> on it, optionally only to some currencies applied for. It is a percentage or a fixed amount in <b>MWK, USD, EUR or the currency applied for</b>; foreign-currency charges are converted at the allocation rate, with the cross rate where the currencies differ. ${edit ? 'Saved charges are locked – press <b>Edit</b> on a charge to change it.' : 'Only authorised users (Administrator, Treasury, Exchange Control) can change the tariff.'}</div></div>
+      <div class="alert info" style="margin-bottom:12px"><div>Each charge applies only to the <b>transaction types ticked</b> on it, optionally only to some currencies applied for. It is a percentage or a fixed amount in <b>MWK, USD, EUR or the currency applied for</b>; foreign-currency charges are converted at the allocation rate, with the cross rate where the currencies differ. ${edit ? 'Saved charges are locked, press <b>Edit</b> on a charge to change it.' : 'Only authorised users (Administrator, Treasury, Exchange Control) can change the tariff.'}</div></div>
       <div class="card"><div class="card-h"><h2>Charges (${rules.length})</h2>${edit ? `<button class="btn-sm btn-primary" id="ch-add" ${ed ? 'disabled' : ''}>+ Add charge</button>` : ''}</div>
         <div class="card-b">${rows.join('') || '<div class="empty">No charges defined.</div>'}</div></div>
       <div class="card" style="margin-top:16px"><div class="card-h"><h2>Calculator</h2><small>Saved tariff</small></div><div class="card-b">

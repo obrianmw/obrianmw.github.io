@@ -21,8 +21,8 @@ const ACCESS_FIXED = [
   ['act.allocateForTreasury', 'Actions', 'Allocate on Treasury\'s advice', 'Exchange Control enters an allocation on behalf of a Treasury officer working remotely, naming the officer who advised it.', ['EC', 'ADMIN']],
   ['act.recommend', 'Actions', 'Exchange Control recommendation', 'Recommend, recommend with conditions, or not recommend.', ['EC']],
   ['act.assign', 'Actions', 'Assign for processing', 'Assign non-travel transactions to a user or branch.', ['EC']],
-  ['act.fundAny', 'Actions', 'Mark funded – any time', 'Confirm funding of non-travel transactions without waiting for a recommendation.', ['TREASURY', 'EC']],
-  ['act.branchFunding', 'Actions', 'Mark funded – branch', 'Travel: own branch. Other types: once Exchange Control has recommended.', ['INPUTTER', 'AUTHORISER', 'TREASURY', 'EC']],
+  ['act.fundAny', 'Actions', 'Mark funded, any time', 'Confirm funding of non-travel transactions without waiting for a recommendation.', ['TREASURY', 'EC']],
+  ['act.branchFunding', 'Actions', 'Mark funded, branch', 'Travel: own branch. Other types: once Exchange Control has recommended.', ['INPUTTER', 'AUTHORISER', 'TREASURY', 'EC']],
   ['act.travelPayout', 'Actions', 'Pay out travel', 'Record the pay-out of travel transactions (own branch).', ['INPUTTER', 'AUTHORISER']],
   ['act.pay', 'Actions', 'Record payments', 'Mark non-travel transactions fully or partly paid.', ['INPUTTER', 'AUTHORISER', 'EC']],
   ['act.reconcile', 'Actions', 'Reconcile advance payments', 'Mark advance payments as reconciled.', ['EC']],
@@ -97,7 +97,7 @@ const Access = {
           </tr>`).join('')).join('')}</tbody>
         </table></div></div></div>
       <div class="card"><div class="card-h"><h2>Rights for an individual user</h2>
-          <select id="ac-user" aria-label="User"><option value="">Choose a user…</option>${users.map(u => `<option value="${u.id}" ${u.id === this.selUser ? 'selected' : ''}>${U.esc(u.name)} – ${U.esc(ROLES[u.role])}, ${U.esc(UI.branchName(u.branchId))}${Object.keys(D.users[u.id] || {}).length ? ' (custom)' : ''}</option>`).join('')}</select></div>
+          <select id="ac-user" aria-label="User"><option value="">Choose a user…</option>${users.map(u => `<option value="${u.id}" ${u.id === this.selUser ? 'selected' : ''}>${U.esc(u.name)}: ${U.esc(ROLES[u.role])}, ${U.esc(UI.branchName(u.branchId))}${Object.keys(D.users[u.id] || {}).length ? ' (custom)' : ''}</option>`).join('')}</select></div>
         <div class="card-b tight">${su ? `<div class="table-wrap"><table class="access">
           <thead><tr><th>Right</th><th>From role (${U.esc(ROLES[su.role])})</th><th>Setting for ${U.esc(su.name)}</th><th>Result</th></tr></thead>
           <tbody>${groups.map(g => `<tr class="grp"><td colspan="4"><b>${U.esc(g)}</b></td></tr>` + list.filter(r => r.group === g).map(r => {
@@ -152,7 +152,7 @@ const Access = {
     const lines = [];
     ALL_ROLES.forEach(role => this.catalogue().forEach(r => {
       const a = this.roleHas(role, r.key, before), b = this.roleHas(role, r.key, after);
-      if (a !== b) lines.push({ field: `${ROLES[role]} – ${this.label(r.key)}`, from: a ? 'Yes' : 'No', to: b ? 'Yes' : 'No' });
+      if (a !== b) lines.push({ field: `${ROLES[role]}: ${this.label(r.key)}`, from: a ? 'Yes' : 'No', to: b ? 'Yes' : 'No' });
     }));
     const ids = new Set([...Object.keys(before.users || {}), ...Object.keys(after.users || {})]);
     ids.forEach(id => {
@@ -161,7 +161,7 @@ const Access = {
       this.catalogue().forEach(r => {
         const show = m => (m && r.key in m ? (m[r.key] ? 'Allow' : 'Deny') : 'Same as role');
         const a = show(before.users?.[id]), b = show(after.users?.[id]);
-        if (a !== b) lines.push({ field: `${u.name} – ${this.label(r.key)}`, from: a, to: b });
+        if (a !== b) lines.push({ field: `${u.name}: ${this.label(r.key)}`, from: a, to: b });
       });
     });
     return lines;

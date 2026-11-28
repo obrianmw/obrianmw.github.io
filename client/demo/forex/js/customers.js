@@ -4,7 +4,7 @@
 
    A customer number groups every account one customer holds: a person's current, savings and foreign currency
    accounts, or a business's accounts for each of its branches, projects and funds (for example customer
-   "Nyasa Mart Ltd" with accounts "Nyasa Mart Ltd – Mzuzu Branch" and "Nyasa Mart Ltd – Staff Welfare Fund").
+   "Nyasa Mart Ltd" with accounts "Nyasa Mart Ltd: Mzuzu Branch" and "Nyasa Mart Ltd: Staff Welfare Fund").
    Fetching an account brings back its customer number, the customer name and the customer's other accounts; they are
    kept on the application (customer.cbs) and the unreconciled-items check covers every one of them (js/engine.js).
 
@@ -106,6 +106,6 @@ const Customers = {
     const dt = [...document.querySelectorAll('#view dl.kv dt')].find(x => x.textContent === 'Account');
     if (!dt) return;
     const others = (c.cbs.related || []).filter(x => Engine.normAccount(x.accountNumber) !== Engine.normAccount(c.account));
-    dt.nextElementSibling.insertAdjacentHTML('afterend', `<dt>Customer number</dt><dd><span class="mono">${U.esc(cn)}</span> · ${U.esc(c.cbs.customerName || c.name)}${others.length ? `<br><small>${others.length} other account(s) under this customer number</small>` : ''}</dd>`);
+    dt.nextElementSibling.insertAdjacentHTML('afterend', `<dt>Customer number</dt><dd><span class="mono">${U.esc(cn)}</span>, ${U.esc(c.cbs.customerName || c.name)}${others.length ? `<br><small>${others.length} other account(s) under this customer number</small>` : ''}</dd>`);
   };
 })();
