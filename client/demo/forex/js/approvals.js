@@ -265,5 +265,5 @@ const Approvals = {
 
   const baseLabel = Views.actionLabel.bind(Views);
   Views.actionLabel = x => ({ USER_APPROVED: 'User approved', USER_REJECTED: 'User rejected', USER_CHANGE_REQUESTED: 'User change asked for', USER_CHANGE_APPROVED: 'User change approved',
-    USER_CHANGE_REJECTED: 'User change rejected', ACCESS_CHANGE_REQUESTED: 'Access rights change asked for', ACCESS_CHANGE_REJECTED: 'Access rights change rejected', USER_DISABLED_INACTIVE: 'User disabled, not used for 30 days', USER_REACTIVATED: 'User activated again' })[x] || baseLabel(x);
+    USER_CHANGE_REJECTED: 'User change rejected', ACCESS_CHANGE_REQUESTED: 'Access rights change asked for', ACCESS_CHANGE_REJECTED: 'Access rights change rejected', USER_DISABLED_INACTIVE: 'User disabled, not used for 30 days', USER_REACTIVATED: 'User activated again', USER_RIGHTS_COPIED: 'User rights copied from another user' })[x] || baseLabel(x);
 })();

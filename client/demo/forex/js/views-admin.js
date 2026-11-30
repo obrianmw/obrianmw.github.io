@@ -186,11 +186,42 @@ const Admin = {
           <label class="f"><span>Branch</span><select name="branchId">${S.branches.map(b => `<option value="${b.id}" ${u.branchId === b.id ? 'selected' : ''}>${U.esc(b.code)} ${U.esc(b.name)}</option>`).join('')}</select></label>
           <div class="f span-all" id="xb-box"><span>Further branches <small class="muted">(inputters and authorisers, they work for each, as for their own branch)</small></span>
             <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;max-height:140px;overflow:auto">${S.branches.map(b => `<label class="btn-row" style="gap:5px"><input type="checkbox" data-xb value="${b.id}" ${(u.extraBranchIds || []).includes(b.id) ? 'checked' : ''}> ${U.esc(b.code)} ${U.esc(b.name)}</label>`).join('')}</div></div>
+          ${u.id !== Store.user().id ? `<label class="f span-all"><span>Copy rights from <small class="muted">(optional: the role and individual access rights of another user${isNew ? '' : ', replacing this user\'s current ones'})</small></span><select name="copyFrom" data-copy-from><option value="">Do not copy</option>${S.users.filter(x => x.id !== u.id && x.active !== false && !x.pendingApproval).sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${x.id}">${U.esc(x.name)}, ${U.esc(ROLES[x.role] || x.role)}${Access.state().users?.[x.id] ? ', with individual rights' : ''}</option>`).join('')}</select><small class="muted" data-copy-note></small></label>` : ''}
           <label class="f"><span>Status</span><select name="active"><option value="1" ${u.active !== false ? 'selected' : ''}>Active</option><option value="0" ${u.active === false ? 'selected' : ''}>Inactive</option></select></label>
           ${hasMfa ? `<label class="span-all" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-mfa ${u.mfaRequired ? 'checked' : ''} style="margin-top:3px"> <span><b>Require two-step sign-in</b><br><small class="muted">The user must set up an authenticator app at their next sign-in and cannot switch it off. Without this, two-step sign-in is optional: users can switch it on themselves.${u.mfaEnabled ? ' This user has already set it up.' : ''}</small></span></label>` : ''}
           ${isNew ? pwFields('Temporary password') : ''}</div>`,
+        onOpen: el => {
+          const sel = el.querySelector('[data-copy-from]'), role = el.querySelector('[name=role]'), note = el.querySelector('[data-copy-note]');
+          sel?.addEventListener('change', () => {
+            const src = S.users.find(x => x.id === sel.value);
+            role.disabled = !!src;
+            if (src) role.value = src.role;
+            const n = src ? Object.keys(Access.state().users?.[src.id] || {}).length : 0;
+            note.textContent = !src ? '' : `Role set to ${ROLES[src.role]}. ${n ? `${n} individual right(s) of ${src.name} will be copied` : `${src.name} has no individual rights: this user will have just the role's rights`}${isNew ? '' : '; this user\'s own individual rights are replaced'}.`;
+          });
+        },
         actions: [{ label: 'Save', onClick: async el => {
           const d = UI.formData(el);
+          // Copy rights from another user: their role, and their individual access rights (Administration > Access rights).
+          const src = d.copyFrom ? S.users.find(x => x.id === d.copyFrom) : null;
+          delete d.copyFrom;
+          if (src) d.role = src.role;
+          let copyNote = '';
+          const copyRights = id => {
+            if (!src) return;
+            const cur = Access.clean(Access.state()), after = U.clone(cur), theirs = Access.state().users?.[src.id];
+            if (theirs && Object.keys(theirs).length) after.users[id] = U.clone(theirs); else delete after.users[id];
+            const changes = Access.describe(cur, after);
+            Store.audit('USER_RIGHTS_COPIED', null, `${d.name} (${d.username}) given the rights of ${src.name}: role ${ROLES[src.role]}, ${theirs ? Object.keys(theirs).length : 0} individual right(s)`, changes);
+            if (!changes.length) return;
+            if (Approvals.needed()) {
+              Approvals.proposeAccess(after, changes);
+              copyNote = ' The copied individual rights wait for another administrator\'s approval.';
+            } else {
+              Store.state.access = after;
+              Store.audit('ACCESS_UPDATED', null, `Access rights changed (${changes.length} change${changes.length === 1 ? '' : 's'}): copied from ${src.name} to ${d.name}`, changes);
+            }
+          };
           if (hasMfa) d.mfaRequired = !!el.querySelector('[data-mfa]')?.checked;
           d.extraBranchIds = ['INPUTTER', 'AUTHORISER'].includes(d.role) ? [...el.querySelectorAll('[data-xb]:checked')].map(x => x.value).filter(b => b !== d.branchId) : [];
           d.name = d.name.trim(); d.email = d.email.trim(); d.username = (d.username.trim() || d.email).toLowerCase();
@@ -207,16 +238,19 @@ const Admin = {
             if (Approvals.needed()) nu.pendingApproval = true;
             await Auth.adminSetTemporary(nu, pw);      // throws if the password breaks the policy
             S.users.push(nu);
+            try { copyRights(nu.id); } catch (e) { UI.error(e); }
           } else {
             if (u.active === false && d.active) { Object.assign(d, { reactivatedAt: Store.now().toISOString() }); delete u.disabledReason; delete u.disabledAt; }
             // Two or more administrators: name, email, username, role and branch changes wait for another administrator (js/approvals.js).
             let waits = false;
             try { waits = Approvals.proposeUserChange(u, d); } catch (e) { UI.error(e); return false; }
-            if (waits) { Store.save(); App.render(); UI.toast(`Saved. The change to ${u.name} waits for another administrator's approval.`, 'ok'); return; }
+            if (waits) { try { copyRights(u.id); } catch (e) { UI.error(e); } Store.save(); App.render(); UI.toast(`Saved. The change to ${u.name} waits for another administrator's approval.${copyNote}`, 'ok'); return; }
             Object.assign(u, d);
+            try { copyRights(u.id); } catch (e) { UI.error(e); }
           }
           Store.audit('USER_SAVED', null, `${d.name} (${d.username}): ${ROLES[d.role]}, ${UI.branchName(d.branchId)}${d.extraBranchIds.length ? ` and ${d.extraBranchIds.map(b => UI.branchName(b)).join(', ')}` : ''}${d.active ? '' : ', inactive'}${d.mfaRequired ? ', two-step sign-in required' : ''}`);
           Store.save(); App.render();
+          if (src && !isNew) UI.toast(`${d.name} now has the rights of ${src.name}.${copyNote}`, 'ok');
           if (isNew) UI.toast(Approvals.needed() && S.users.find(x => x.username === d.username)?.pendingApproval ? `${d.name} created and waiting for another administrator's approval. They cannot sign in until approved.` : `${d.name} created. Give them the temporary password; they must change it at first sign-in.`, 'ok');
         } }],
       });
