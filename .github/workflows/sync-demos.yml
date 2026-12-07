@@ -74,6 +74,15 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Refuse any Centenary branding or mention
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          # The demos must never show the employer's brand. Text files only (fonts and images can match by chance).
+          if git grep -n -I -i -E 'centenary|centebank|mybucks|my bucks|new finance bank' -- . ; then
+            echo "::error::The update would bring Centenary text into the demo. Remove it on the demo branch, then re-run."
+            exit 1
+          fi
+
       - uses: actions/setup-python@v5
         if: steps.merge.outputs.changed == 'true'
         with:
